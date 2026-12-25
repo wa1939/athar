@@ -20,7 +20,7 @@ class SeedRulesAssetTest {
         val categoryIds = seedCategories()
         val rules = seedRules()
 
-        assertThat(rules).hasSize(729)
+        assertThat(rules).hasSize(787) // 729 at beta.28 + 58 rules added in beta.29
         assertThat(rules.map { it.categoryId }.filterNot { it in categoryIds }).isEmpty()
 
         val duplicates = rules
