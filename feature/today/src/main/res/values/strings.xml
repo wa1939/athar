@@ -208,4 +208,17 @@
     <string name="today_caption_recorded_balance">أرصدة افتتاحية وحركات مسجّلة، دون تحقق مصرفي.</string>
     <string name="today_goals_emergency_needs_balance">تغطية الطوارئ تحتاج رصيدًا موثّقًا.</string>
     <string name="today_loading">جارٍ تحميل الحركات</string>
+    <!-- Aurum canopy (wave 2) -->
+    <string name="today_canopy_hijri_date">%1$d %2$s %3$dهـ</string>
+    <string name="today_quick_add">إضافة</string>
+    <string name="today_quick_add_sub">حركة يدوية</string>
+    <string name="today_quick_review">مراجعة</string>
+    <string name="today_quick_review_sub">الحركات المعلّقة</string>
+    <string name="today_quick_subs">الاشتراكات</string>
+    <string name="today_quick_subs_sub">الحركات المتكررة</string>
+    <string-array name="today_hijri_months">
+        <item>محرم</item><item>صفر</item><item>ربيع الأول</item><item>ربيع الآخر</item>
+        <item>جمادى الأولى</item><item>جمادى الآخرة</item><item>رجب</item><item>شعبان</item>
+        <item>رمضان</item><item>شوال</item><item>ذو القعدة</item><item>ذو الحجة</item>
+    </string-array>
 </resources>

@@ -204,4 +204,17 @@
     <string name="today_caption_recorded_balance">Opening balances and recorded activity, not a live bank balance.</string>
     <string name="today_goals_emergency_needs_balance">Emergency coverage needs a verified balance.</string>
     <string name="today_loading">Loading recorded activity</string>
+    <!-- Aurum canopy (wave 2) -->
+    <string name="today_canopy_hijri_date">%2$s %1$d, %3$d AH</string>
+    <string name="today_quick_add">Add</string>
+    <string name="today_quick_add_sub">transaction</string>
+    <string name="today_quick_review">Review</string>
+    <string name="today_quick_review_sub">pending</string>
+    <string name="today_quick_subs">Subscriptions</string>
+    <string name="today_quick_subs_sub">recurring</string>
+    <string-array name="today_hijri_months">
+        <item>Muharram</item><item>Safar</item><item>Rabiʿ al-Awwal</item><item>Rabiʿ al-Thani</item>
+        <item>Jumada al-Ula</item><item>Jumada al-Akhira</item><item>Rajab</item><item>Shaʿban</item>
+        <item>Ramadan</item><item>Shawwal</item><item>Dhu al-Qiʿda</item><item>Dhu al-Hijja</item>
+    </string-array>
 </resources>

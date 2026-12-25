@@ -35,3 +35,14 @@ fun AtharTint.content(colors: AtharColors): Color = when (this) {
     AtharTint.Slate -> if (colors.isDark) Color(0xFF8AAAC8) else Color(0xFF4F6C8A)
     AtharTint.Rose -> if (colors.isDark) Color(0xFFE08A96) else Color(0xFFA33A4B)
 }
+
+/** Saturated fill for merchant tiles (white monogram on top) — the calendar / subscription tiles. */
+fun AtharTint.solid(colors: AtharColors): Color = when (this) {
+    AtharTint.Gold -> if (colors.isDark) Color(0xFFD0A055) else Color(0xFFB8893C)
+    AtharTint.Olive -> if (colors.isDark) Color(0xFF8E9A62) else Color(0xFF5C6B3A)
+    AtharTint.Terra -> if (colors.isDark) Color(0xFFD08468) else Color(0xFFB5563A)
+    AtharTint.Plum -> if (colors.isDark) Color(0xFFA983B3) else Color(0xFF6E4A78)
+    AtharTint.Teal -> if (colors.isDark) Color(0xFF5E9E98) else Color(0xFF2F6F6A)
+    AtharTint.Slate -> if (colors.isDark) Color(0xFF8A9AAC) else Color(0xFF4A5A6A)
+    AtharTint.Rose -> if (colors.isDark) Color(0xFFD07A8C) else Color(0xFFA8455A)
+}

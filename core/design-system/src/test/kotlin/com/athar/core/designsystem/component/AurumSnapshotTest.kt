@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import com.athar.core.designsystem.theme.solid
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
@@ -102,6 +105,67 @@ class AurumSnapshotTest {
                     onSettings = {},
                     settingsLabel = "الإعدادات",
                 )
+            }
+        }
+    }
+
+    @Test
+    fun calendar_rtl_light() = renderCalendar(dark = false, name = "calendar_light")
+
+    @Test
+    fun calendar_rtl_dark() = renderCalendar(dark = true, name = "calendar_dark")
+
+    @Test
+    fun canopyPieces_rtl_light() = renderCanopyPieces(dark = false, name = "canopyPieces_light")
+
+    @Test
+    fun canopyPieces_rtl_dark() = renderCanopyPieces(dark = true, name = "canopyPieces_dark")
+
+    private fun renderCalendar(dark: Boolean, name: String) = paparazzi.snapshot(name = name) {
+        AtharTheme(darkTheme = dark) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(AtharTheme.colors.parchment)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 36.dp),
+            ) {
+                AtharSubscriptionCalendar(
+                    year = 2026, month = 12, today = java.time.LocalDate.of(2026, 12, 25),
+                    marks = listOf(
+                        AtharSubscriptionMark(10, "NE", AtharTint.Olive.solid(AtharTheme.colors), paid = true),
+                        AtharSubscriptionMark(15, "SH", AtharTint.Terra.solid(AtharTheme.colors), paid = false),
+                        AtharSubscriptionMark(28, "ST", AtharTint.Teal.solid(AtharTheme.colors), paid = false, count = 2),
+                    ),
+                    monthTitle = "ديسمبر 2026",
+                    weekdayLabels = listOf("أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"),
+                    onPreviousMonth = {}, onNextMonth = {},
+                    previousLabel = "الشهر السابق", nextLabel = "الشهر التالي",
+                )
+            }
+        }
+    }
+
+    private fun renderCanopyPieces(dark: Boolean, name: String) = paparazzi.snapshot(name = name) {
+        AtharTheme(darkTheme = dark) {
+            Column(Modifier.fillMaxSize().background(AtharTheme.colors.parchment)) {
+                AtharCanopy {
+                    AtharText("الجمعة · 25 ديسمبر 2026", style = AtharTheme.typography.overline, color = AtharTheme.colors.heroSub)
+                    Spacer(Modifier.height(6.dp))
+                    AtharNumber(money = com.athar.core.common.money.Money.of(4280.toBigDecimal(), "SAR"), landmark = true, color = AtharTheme.colors.heroInk)
+                    Spacer(Modifier.height(10.dp))
+                    val (income, expense) = splitBarLabels()
+                    AtharSplitBar(incomeFraction = 0.586f, incomeLabel = "$income · 14,500 ر.س", expenseLabel = "$expense · 10,220 ر.س")
+                }
+                Row(Modifier.padding(horizontal = 16.dp).offset(y = -CanopyOverlap), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    AtharQuickTile(icon = AtharIcon.Plus, title = "إضافة", subtitle = "حركة يدوية", tint = AtharTint.Gold, onClick = {}, modifier = Modifier.weight(1f))
+                    AtharQuickTile(icon = AtharIcon.Inbox, title = "مراجعة", subtitle = "الحركات المعلّقة", tint = AtharTint.Terra, badge = 3, onClick = {}, modifier = Modifier.weight(1f))
+                    AtharQuickTile(icon = AtharIcon.Refresh, title = "الاشتراكات", subtitle = "الحركات المتكررة", tint = AtharTint.Teal, onClick = {}, modifier = Modifier.weight(1f))
+                }
+                Row(Modifier.padding(16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                    AtharRingGauge(progress = 0.45f, label = "45٪")
+                    AtharRingGauge(progress = 1f, label = "100٪", color = AtharTheme.colors.ember, size = 64.dp, stroke = 7.dp)
+                }
             }
         }
     }

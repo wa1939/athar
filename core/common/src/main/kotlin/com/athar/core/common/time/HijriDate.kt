@@ -23,6 +23,18 @@ object HijriDate {
         return "$hYear/${hMonth.toString().padStart(2, '0')}"
     }
 
+    /** Hijri year / month (1-12) / day for a Gregorian date, for callers that format their own copy. */
+    data class Parts(val year: Int, val month: Int, val day: Int)
+
+    fun parts(date: JavaLocalDate): Parts {
+        val hijri = HijrahDate.from(date)
+        return Parts(
+            year = hijri.get(ChronoField.YEAR_OF_ERA),
+            month = hijri.get(ChronoField.MONTH_OF_YEAR),
+            day = hijri.get(ChronoField.DAY_OF_MONTH),
+        )
+    }
+
     /** Full `YYYY/MM/DD` Hijri for a given Gregorian date. */
     fun formatDate(year: Int, month: Int, day: Int): String {
         val hijri = HijrahDate.from(JavaLocalDate.of(year, month, day))

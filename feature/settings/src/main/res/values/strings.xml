@@ -499,4 +499,13 @@
     <string name="settings_updates_value">عبر Obtainium</string>
     <string name="settings_backup_encryption_note">التشفير AES-256-GCM · المفتاح لا يغادر جهازك</string>
     <string name="settings_footer_local">كل بياناتك محفوظة محليًا على جهازك. لا حسابات، لا خوادم، لا تتبع.</string>
+    <!-- Aurum subscriptions board (wave 2) -->
+    <string name="settings_subs_remaining">المتبقي هذا الشهر</string>
+    <string name="settings_subs_progress">%1$d من %2$d مدفوعة</string>
+    <string name="settings_subs_upcoming">القادمة</string>
+    <string name="settings_subs_prev_month">الشهر السابق</string>
+    <string name="settings_subs_next_month">الشهر التالي</string>
+    <string-array name="settings_subs_weekdays">
+        <item>أحد</item><item>اثنين</item><item>ثلاثاء</item><item>أربعاء</item><item>خميس</item><item>جمعة</item><item>سبت</item>
+    </string-array>
 </resources>

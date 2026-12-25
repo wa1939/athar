@@ -100,6 +100,10 @@ fun RecurringRulesScreen(
                 )
             }
 
+            // Aurum: the subscriptions board (hero + ring calendar + next up) leads when there is anything to show.
+            if (rules.any { it.isActive && it.type == TxType.EXPENSE }) {
+                SubscriptionsBoard(rules = rules, onOpenRule = { editingRouting = it })
+            }
             AtharCard {
                 Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                     AtharText(text = stringResource(R.string.settings_recurring_how_title), style = theme.typography.headline)

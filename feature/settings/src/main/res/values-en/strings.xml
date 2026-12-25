@@ -499,4 +499,13 @@
     <string name="settings_updates_value">Via Obtainium</string>
     <string name="settings_backup_encryption_note">AES-256-GCM encryption · the key never leaves your device</string>
     <string name="settings_footer_local">All your data is stored locally on your device. No accounts, no servers, no tracking.</string>
+    <!-- Aurum subscriptions board (wave 2) -->
+    <string name="settings_subs_remaining">Left this month</string>
+    <string name="settings_subs_progress">%1$d of %2$d paid</string>
+    <string name="settings_subs_upcoming">Next up</string>
+    <string name="settings_subs_prev_month">Previous month</string>
+    <string name="settings_subs_next_month">Next month</string>
+    <string-array name="settings_subs_weekdays">
+        <item>Sun</item><item>Mon</item><item>Tue</item><item>Wed</item><item>Thu</item><item>Fri</item><item>Sat</item>
+    </string-array>
 </resources>

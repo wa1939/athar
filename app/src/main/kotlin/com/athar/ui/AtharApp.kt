@@ -1,5 +1,9 @@
 package com.athar.ui
 
+import com.athar.core.designsystem.component.LocalStatusBarInset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -166,6 +170,11 @@ fun AtharApp() {
                 }
             },
         ) { padding: PaddingValues ->
+            // Read the status-bar inset before `consumeWindowInsets` zeroes it inside the NavHost, so
+            // surfaces like the Today canopy can draw behind the status bar.
+            val density = LocalDensity.current
+            val statusBarInset = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+            CompositionLocalProvider(LocalStatusBarInset provides statusBarInset) {
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
@@ -222,6 +231,7 @@ fun AtharApp() {
                         onOpenHistory = { navController.navigate(Routes.History) },
                         onOpenRepeatedBacklog = { navController.navigate(Routes.HistoryRepeatedBacklog) },
                         addRequest = addRequest,
+                        onOpenRecurring = { navController.navigate(Routes.RecurringRules) },
                     )
                 }
                 composable<Routes.Trends> { TrendsScreen() }
@@ -298,6 +308,7 @@ fun AtharApp() {
                 composable<Routes.ActivityLog> {
                     ActivityLogScreen(onBack = { navController.popBackStack() })
                 }
+            }
             }
         }
     }
