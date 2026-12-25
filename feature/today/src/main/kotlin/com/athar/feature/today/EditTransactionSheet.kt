@@ -742,7 +742,7 @@ private fun receiptExtension(mimeType: String): String = when (mimeType.lowercas
 
 private fun formatReceiptSize(bytes: Long): String =
     if (bytes >= 1024 * 1024) {
-        String.format(Locale.getDefault(), "%.1f MB", bytes / 1024f / 1024f)
+        String.format(Locale.US, "%.1f MB", bytes / 1024f / 1024f)
     } else {
         "${((bytes + 1023) / 1024).coerceAtLeast(1)} KB"
     }

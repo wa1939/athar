@@ -41,13 +41,13 @@ class PortfolioReturnText045Test {
 
     @Test fun `formats arabic digits separators and percent sign in arabic locale`() {
         assertThat(PortfolioReturnText045.formatPercent(BigDecimal("2531.93813328"), Locale("ar")))
-            .isEqualTo("\u2066٢٬٥٣١٫٩٤٪\u2069")
+            .isEqualTo("\u20662,531.94٪\u2069")
         assertThat(PortfolioReturnText045.formatPercent(BigDecimal("12.5"), Locale("ar")))
-            .isEqualTo("\u2066١٢٫٥٪\u2069")
+            .isEqualTo("\u206612.5٪\u2069")
         assertThat(PortfolioReturnText045.formatPercent(BigDecimal("-48.26856424"), Locale("ar")))
-            .isEqualTo("\u2066-٤٨٫٢٧٪\u2069")
+            .isEqualTo("\u2066-48.27٪\u2069")
         assertThat(PortfolioReturnText045.formatPercent(BigDecimal("0.00000000"), Locale("ar")))
-            .isEqualTo("\u2066٠٪\u2069")
+            .isEqualTo("\u20660٪\u2069")
     }
 
     @Test fun `never rescales the engine result and never multiplies by hundred`() {
@@ -92,7 +92,7 @@ class PortfolioReturnText045Test {
         assertThat(PortfolioReturnText045.formatPercent(rate, Locale.ENGLISH))
             .isEqualTo("\u2066-0%\u2069")
         assertThat(PortfolioReturnText045.formatPercent(rate, Locale("ar")))
-            .isEqualTo("\u2066-٠٪\u2069")
+            .isEqualTo("\u2066-0٪\u2069")
         assertThat(rate.toPlainString()).isEqualTo("-0.00400000")
     }
 

@@ -72,7 +72,7 @@ class ChartExactMoneyLabelTest {
         val locale = Locale.forLanguageTag("ar-SA")
         val label = AtharMonthlyChartGeometry.amountLabel(bd("0.125"), "KWD", locale)
         assertThat(label).isEqualTo(MoneyTextFormat.format(bd("0.125"), "KWD", locale))
-        assertThat(label).contains("٠٫١٢٥")
+        assertThat(label).contains("0.125")
         assertThat(label).endsWith("د.ك")
     }
 

@@ -249,7 +249,7 @@
 
     <!-- Own accounts card -->
     <string name="settings_own_accounts_title">حساباتك الخاصة</string>
-    <string name="settings_own_accounts_body">اكتب آخر ٤ أرقام لكل حساب تملكه (مفصولة بفواصل، مثلاً: 0930, 4268). أي تحويل إلى أحد هذه الأرقام يُعتبر «تحويل داخلي · ادخار محتمل» بدلاً من مصروف.</string>
+    <string name="settings_own_accounts_body">اكتب آخر 4 أرقام لكل حساب تملكه (مفصولة بفواصل، مثلاً: 0930, 4268). أي تحويل إلى أحد هذه الأرقام يُعتبر «تحويل داخلي · ادخار محتمل» بدلاً من مصروف.</string>
     <string name="settings_own_accounts_field_label">أرقام حساباتك</string>
     <string name="settings_own_accounts_save">حفظ الحسابات</string>
     <string name="settings_own_accounts_saved" formatted="true">تم الحفظ · %1$d رقم محفوظ</string>

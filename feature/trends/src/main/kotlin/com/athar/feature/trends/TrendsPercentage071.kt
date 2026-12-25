@@ -1,5 +1,6 @@
 package com.athar.feature.trends
 
+import com.athar.core.designsystem.display.AtharNumerals
 import java.text.DecimalFormat
 import java.text.NumberFormat
 import java.util.Locale
@@ -23,32 +24,12 @@ import kotlin.math.abs
  */
 object TrendsPercentage071 {
 
-    private const val ARABIC_INDIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
-
-    /**
-     * Android's ICU-backed java.text formatter ignores both
-     * DecimalFormatSymbols.zeroDigit and the -u-nu-arab locale extension on
-     * device (desktop JVM honors them, so unit tests alone can't catch it).
-     * Transliterate ASCII digits deterministically after formatting instead.
-     */
-    private fun String.withArabicIndicDigits(): String = buildString {
-        for (c in this@withArabicIndicDigits) {
-            when {
-                c in '0'..'9' -> append(ARABIC_INDIC_DIGITS[c - '0'])
-                // On device the ar formatter emits ASCII separators; Arabic copy uses ٫ / ٬.
-                c == '.' -> append('٫')
-                c == ',' -> append('٬')
-                else -> append(c)
-            }
-        }
-    }
 
     /** Number only — no percent sign — for resource strings that append their own ٪/%. */
     fun number(value: Double, locale: Locale, fractionDigits: Int = 1): String? {
         if (!value.isFinite()) return null
         val format = percentFormat(locale, fractionDigits)
-        return stripPercentSign(format.format(value / PERCENT_SCALE), format)
-            .let { if (locale.language == "ar") it.withArabicIndicDigits() else it }
+        return AtharNumerals.toLatinDigits(stripPercentSign(format.format(value / PERCENT_SCALE), format))
     }
 
     /** Full percent token — localized digits, grouping and percent sign — for delta badges. */
@@ -57,7 +38,7 @@ object TrendsPercentage071 {
         val format = percentFormat(locale, fractionDigits)
         val body = format.format(value / PERCENT_SCALE)
         val prefix = if (alwaysSigned && value > 0.0) "+" else ""
-        return (prefix + body).let { if (locale.language == "ar") it.withArabicIndicDigits() else it }
+        return AtharNumerals.toLatinDigits(prefix + body)
     }
 
     /** Magnitude token for arrow badges: the caller supplies the arrow and the sign. */
@@ -69,14 +50,9 @@ object TrendsPercentage071 {
     private const val PERCENT_SCALE = 100
 
     private fun percentFormat(locale: Locale, fractionDigits: Int): DecimalFormat {
-        // Android's ICU keeps Latin digit shapes for ar locales and IGNORES
-        // DecimalFormatSymbols.zeroDigit — the only reliable way to get Arabic-Indic
-        // digits is the Unicode locale numbering-system extension (WM071 on-device).
-        val effective = if (locale.language == "ar") {
-            val region = if (locale.country.isNullOrEmpty()) "" else "-${locale.country}"
-            Locale.forLanguageTag("ar$region-u-nu-arab")
-        } else locale
-        val format = NumberFormat.getPercentInstance(effective) as DecimalFormat
+        // Format with the real locale so Arabic keeps its percent sign (٪) and grouping habits; digits
+        // are then shaped to Latin by the caller (AtharNumerals policy, Latin digits in every language).
+        val format = NumberFormat.getPercentInstance(locale) as DecimalFormat
         format.maximumFractionDigits = fractionDigits
         format.minimumFractionDigits = 0
         format.isGroupingUsed = true
@@ -85,9 +61,8 @@ object TrendsPercentage071 {
 
     /** Percent instance always appends the locale percent sign; number() must not. */
     private fun stripPercentSign(formatted: String, format: DecimalFormat): String {
-        val symbols = format.decimalFormatSymbols
-        val percent = symbols.percent.toString()
-        val text = formatted.trimEnd()
+        val percent = AtharNumerals.toLatinDigits(format.decimalFormatSymbols.percent.toString()).trim()
+        val text = AtharNumerals.toLatinDigits(formatted).trimEnd()
         return if (text.endsWith(percent)) text.removeSuffix(percent).trim() else text
     }
 }

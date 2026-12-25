@@ -11,7 +11,7 @@
     <!-- Period segmented control -->
     <string name="trends_period_week">أسبوع</string>
     <string name="trends_period_month">شهر</string>
-    <string name="trends_period_months_3">٣ أشهر</string>
+    <string name="trends_period_months_3">3 أشهر</string>
     <string name="trends_period_year">سنة</string>
     <string name="trends_period_vs_previous">مقارنة</string>
     <string name="trends_period_custom">مخصص</string>
@@ -37,7 +37,7 @@
     <string name="trends_savings_rate_comparison">نسبة الادخار: %1$s٪ مقابل %2$s٪</string>
 
     <!-- Monthly dashboard card -->
-    <string name="trends_last_12_months">آخر ١٢ شهرًا</string>
+    <string name="trends_last_12_months">آخر 12 شهرًا</string>
     <string name="trends_monthly_income">الدخل الشهري</string>
     <string name="trends_monthly_expense">المصاريف الشهرية</string>
     <string name="trends_monthly_savings">الادخار الشهري</string>
@@ -74,9 +74,9 @@
     <string name="trends_action_apply">تطبيق</string>
 
     <!-- Drilldown sheet -->
-    <string name="trends_over_last_12_months">خلال آخر ١٢ شهرًا</string>
+    <string name="trends_over_last_12_months">خلال آخر 12 شهرًا</string>
     <string name="trends_monthly_target">الهدف الشهري</string>
-    <string name="trends_average_12_months">المتوسط (١٢ شهرًا)</string>
+    <string name="trends_average_12_months">المتوسط (12 شهرًا)</string>
 
     <!-- Filters (WM028-01) -->
     <string name="trends_filters">تصفية</string>

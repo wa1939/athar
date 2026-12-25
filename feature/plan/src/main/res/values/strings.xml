@@ -18,10 +18,10 @@
 
     <!-- Period selector -->
     <string name="plan_period_month">شهر</string>
-    <string name="plan_period_months_3">٣ أشهر</string>
+    <string name="plan_period_months_3">3 أشهر</string>
     <string name="plan_period_year">سنة</string>
     <string name="plan_period_custom">مخصص</string>
-    <string name="plan_period_label_last_3_months">آخر ٣ أشهر</string>
+    <string name="plan_period_label_last_3_months">آخر 3 أشهر</string>
     <string name="plan_period_label_custom_default">نطاق مخصص</string>
 
     <!-- Period caption when targets are scaled across a multi-month range -->
@@ -85,7 +85,7 @@
 
     <!-- Wishlist -->
     <string name="plan_wishlist_capacity_title">السعة الشهرية للرغبات</string>
-    <string name="plan_wishlist_capacity_subtitle">متوسط (الدخل − المصاريف) خلال آخر ٣ أشهر</string>
+    <string name="plan_wishlist_capacity_subtitle">متوسط (الدخل − المصاريف) خلال آخر 3 أشهر</string>
     <string name="plan_wishlist_add">إضافة رغبة</string>
     <string name="plan_wishlist_summary_remaining">إجمالي المتبقي</string>
     <string name="plan_wishlist_summary_ready_now">متاحة الآن</string>
@@ -132,11 +132,11 @@
     <string name="plan_goals_emergency_covered_withheld">التغطية غير محسوبة دون رصيد موثق بتاريخ.</string>
     <string name="plan_goals_emergency_target_amount">مبلغ الهدف</string>
     <string name="plan_goals_edit_savings_title">تعديل هدف الادخار</string>
-    <string name="plan_goals_edit_savings_label">النسبة المستهدفة من ٠ إلى ١٠٠</string>
-    <string name="plan_goals_edit_savings_error">اكتب رقمًا بين ٠ و١٠٠</string>
+    <string name="plan_goals_edit_savings_label">النسبة المستهدفة من 0 إلى 100</string>
+    <string name="plan_goals_edit_savings_error">اكتب رقمًا بين 0 و100</string>
     <string name="plan_goals_edit_emergency_title">تعديل صندوق الطوارئ</string>
     <string name="plan_goals_edit_emergency_label">عدد الأشهر المستهدفة</string>
-    <string name="plan_goals_edit_emergency_error">اكتب رقمًا بين ١ و١٢٠</string>
+    <string name="plan_goals_edit_emergency_error">اكتب رقمًا بين 1 و120</string>
 
     <!-- Investments -->
     <string name="plan_investments_title">الاستثمارات</string>
@@ -151,7 +151,7 @@
     <string name="plan_investments_contributor_return_label">عائد </string>
     <string name="plan_investments_contributor_remove">✕</string>
     <string name="plan_investments_return_editor_title">نسبة العائد</string>
-    <string name="plan_investments_return_editor_hint">اكتب النسبة المئوية بدلاً من المبلغ. مثلاً 6.5 يعني ٦٫٥٪ من رأس المال.</string>
+    <string name="plan_investments_return_editor_hint">اكتب النسبة المئوية بدلاً من المبلغ. مثلاً 6.5 يعني 6.5٪ من رأس المال.</string>
     <string name="plan_investments_return_editor_label">النسبة المئوية</string>
     <string name="plan_investments_return_editor_save">حفظ</string>
     <string name="plan_investments_delete_pool_title" formatted="true">حذف %1$s؟</string>
@@ -160,7 +160,7 @@
     <string name="plan_investments_delete_cancel">إلغاء</string>
     <string name="plan_investments_pool_editor_title">مجموعة استثمارية جديدة</string>
     <string name="plan_investments_pool_label_name">الاسم</string>
-    <string name="plan_investments_pool_label_period">الفترة (مثال: ٣ أشهر)</string>
+    <string name="plan_investments_pool_label_period">الفترة (مثال: 3 أشهر)</string>
     <string name="plan_investments_pool_label_total_return">إجمالي العائد</string>
     <string name="plan_investments_pool_action_save">حفظ</string>
     <string name="plan_investments_contributor_editor_title" formatted="true">مساهم في %1$s</string>

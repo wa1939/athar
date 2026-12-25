@@ -38,19 +38,18 @@ class TrendsPercentage071Test {
     }
 
     @Test
-    fun `arabic locale uses arabic digits and arabic percent sign`() {
+    fun `arabic locale uses latin digits and keeps the arabic percent sign`() {
         val number = TrendsPercentage071.number(44.3, Locale("ar"))
         val token = TrendsPercentage071.token(1099.0, Locale("ar"))
         assertThat(number).isNotNull()
         assertThat(token).isNotNull()
-        // No Latin digits leak into Arabic copy, and the Arabic percent sign is used.
-        assertThat(number!!).doesNotContain("4")
-        assertThat(token!!).contains(arabicDecimal().decimalFormatSymbols.percent.toString())
-        // Positive assertion (regression for ICU ignoring zeroDigit on device):
-        // at least one Arabic-Indic digit must be present in each rendered value.
+        // Numeral policy: Latin digits everywhere — no Arabic-Indic digit may appear.
         val arabicIndic = "٠١٢٣٤٥٦٧٨٩"
-        assertThat(number.any { it in arabicIndic }).isTrue()
-        assertThat(token.any { it in arabicIndic }).isTrue()
+        assertThat(number!!.none { it in arabicIndic }).isTrue()
+        assertThat(token!!.none { it in arabicIndic }).isTrue()
+        assertThat(number).isEqualTo("44.3")
+        assertThat(token).contains("1,099")
+        assertThat(token).contains(arabicDecimal().decimalFormatSymbols.percent.toString())
     }
 
     @Test

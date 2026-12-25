@@ -71,9 +71,9 @@ class AurumSnapshotTest {
                     rowCount = 2,
                     row = { i ->
                         if (i == 0) {
-                            AtharSettingRow(AtharIcon.Message, AtharTint.Olive, "قراءة الرسائل", value = "مفعّلة · ٥٬٤٥٨ رسالة", statusDot = true, onClick = {})
+                            AtharSettingRow(AtharIcon.Message, AtharTint.Olive, "قراءة الرسائل", value = "مفعّلة · 5,458 رسالة", statusDot = true, onClick = {})
                         } else {
-                            AtharSettingRow(AtharIcon.Refresh, AtharTint.Rose, "إعادة فحص الرسائل", subtitle = "المعلّقة الآن: ١٢", danger = true, onClick = {}, onInfo = {})
+                            AtharSettingRow(AtharIcon.Refresh, AtharTint.Rose, "إعادة فحص الرسائل", subtitle = "المعلّقة الآن: 12", danger = true, onClick = {}, onInfo = {})
                         }
                     },
                 )

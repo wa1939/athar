@@ -177,7 +177,7 @@
     <string name="add_tx_receipt_change">تغيير</string>
     <string name="add_tx_receipt_remove">إزالة</string>
     <string name="add_tx_receipt_error_read">تعذرت قراءة هذا الإيصال</string>
-    <string name="add_tx_receipt_error_too_large">الحد الأقصى لحجم الإيصال ٥ ميغابايت</string>
+    <string name="add_tx_receipt_error_too_large">الحد الأقصى لحجم الإيصال 5 ميغابايت</string>
     <string name="add_tx_receipt_error_unsupported">اختر صورة إيصال</string>
     <string name="add_tx_receipt_error_save">فشل حفظ الحركة أثناء إرفاق الإيصال</string>
     <string name="add_tx_save">حفظ</string>

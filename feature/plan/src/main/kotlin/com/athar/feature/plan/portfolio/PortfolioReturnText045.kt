@@ -5,6 +5,7 @@ import com.athar.feature.plan.R
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
+import com.athar.core.designsystem.display.AtharNumerals
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -25,7 +26,7 @@ internal object PortfolioReturnText045 {
      */
     fun formatPercent(ratePercent: BigDecimal, locale: Locale): String {
         val display = ratePercent.setScale(2, RoundingMode.HALF_UP)
-        val formatter = NumberFormat.getNumberInstance(locale).apply {
+        val formatter = NumberFormat.getNumberInstance(AtharNumerals.latinDigitsLocale(locale)).apply {
             maximumFractionDigits = 2
             minimumFractionDigits = 0
             isGroupingUsed = true

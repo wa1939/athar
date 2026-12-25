@@ -7,7 +7,8 @@ import java.util.Locale
 /** Exact presentation only: no FX, fixed two-decimal rounding, or floating-point amounts. */
 object MoneyTextFormat {
     fun format(amount: BigDecimal, currency: String, locale: Locale): String {
-        val formatter = NumberFormat.getNumberInstance(locale).apply {
+        // Latin digits in every language (AtharNumerals policy); Arabic percent/currency glyphs stay.
+        val formatter = NumberFormat.getNumberInstance(AtharNumerals.latinDigitsLocale(locale)).apply {
             maximumFractionDigits = amount.stripTrailingZeros().scale().coerceAtLeast(0)
             minimumFractionDigits = 0
             isGroupingUsed = true

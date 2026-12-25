@@ -26,6 +26,7 @@ import com.athar.feature.plan.InvestmentsEvent
 import com.athar.feature.plan.PortfolioOpen
 import com.athar.feature.plan.R
 import java.math.BigDecimal
+import com.athar.core.designsystem.display.AtharNumerals
 import java.text.NumberFormat
 import java.util.UUID
 
@@ -97,7 +98,7 @@ private fun PortfolioAllocationResults(report: AllocationReport?, targets: List<
     if (report == null) return
     val theme = AtharTheme
     val locale = currentUiLocale()
-    fun percent(fraction: BigDecimal): String = NumberFormat.getNumberInstance(locale).apply {
+    fun percent(fraction: BigDecimal): String = NumberFormat.getNumberInstance(AtharNumerals.latinDigitsLocale(locale)).apply {
         maximumFractionDigits = 4
     }.format(fraction.movePointRight(2))
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
