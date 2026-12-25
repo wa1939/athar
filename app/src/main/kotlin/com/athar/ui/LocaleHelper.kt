@@ -1,6 +1,7 @@
 package com.athar.ui
 
 import android.content.Context
+import com.athar.core.designsystem.display.AtharNumerals
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.core.content.edit
@@ -24,14 +25,19 @@ internal object LocaleHelper {
      */
     fun wrap(base: Context): Context {
         val tag = prefs(base).getString(KEY_LANGUAGE_TAG, "").orEmpty()
-        if (tag.isBlank()) return base
-        val locale = Locale.forLanguageTag(tag)
+        val explicit = tag.isNotBlank()
+        val resolved: Locale = if (explicit) Locale.forLanguageTag(tag) else base.resources.configuration.locales[0] ?: Locale.getDefault()
+        // Numeral policy: Latin digits (0-9) in every language. Arabic is pinned to the `latn`
+        // numbering system so `Resources.getString(id, %d)` and every ICU formatter render Latin
+        // digits on device; resource lookup still matches `ar`, direction stays RTL.
+        val locale = AtharNumerals.latinDigitsLocale(resolved)
+        if (!explicit && locale == resolved) return base
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration).apply {
             setLocale(locale)
             // setLocale doesn't propagate the layout direction in API 28+; do it explicitly so
             // English flips to LTR and Arabic stays RTL on activity recreate.
-            setLayoutDirection(locale)
+            setLayoutDirection(resolved)
         }
         return base.createConfigurationContext(config)
     }

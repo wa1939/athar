@@ -18,35 +18,35 @@ class TodayMoneyFormatTest {
     fun `formats grouped positive amount with LTR isolate and no-break currency`() {
         val formatted = formatStableMoney(Money.of("1234.5"), Locale.US)
 
-        assertThat(formatted).isEqualTo("\u20661,234.5\u2069\u00A0ر.س")
+        assertThat(formatted).isEqualTo("ر.س\u00A0\u20661,234.5\u2069")
     }
 
     @Test
     fun `negative sign stays inside the LTR isolate`() {
         val formatted = formatStableMoney(Money.of("-200"), Locale.US)
 
-        assertThat(formatted).isEqualTo("\u2066-200\u2069\u00A0ر.س")
+        assertThat(formatted).isEqualTo("ر.س\u00A0\u2066-200\u2069")
     }
 
     @Test
     fun `zero renders without forced decimals`() {
         val formatted = formatStableMoney(Money.zero(), Locale.US)
 
-        assertThat(formatted).isEqualTo("\u20660\u2069\u00A0ر.س")
+        assertThat(formatted).isEqualTo("ر.س\u00A0\u20660\u2069")
     }
 
     @Test
     fun `currency comes from the Money itself not the display preference`() {
         val formatted = formatStableMoney(Money.of("5", "USD"), Locale.US)
 
-        assertThat(formatted).isEqualTo("\u20665\u2069\u00A0$")
+        assertThat(formatted).isEqualTo("$\u00A0\u20665\u2069")
     }
 
     @Test
     fun `unknown currency code falls back to the code`() {
         val formatted = formatStableMoney(Money.of("7", "XYZ"), Locale.US)
 
-        assertThat(formatted).isEqualTo("\u20667\u2069\u00A0XYZ")
+        assertThat(formatted).isEqualTo("XYZ\u00A0\u20667\u2069")
     }
 
     @Test
