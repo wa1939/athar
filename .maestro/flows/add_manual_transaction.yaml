@@ -7,7 +7,7 @@ appId: com.athar.personal.debug
 - waitForAnimationToEnd
 
 # Open the Add sheet via the FAB.
-- tapOn: "+"
+- tapOn: "إضافة حركة"   # the dock "+" (Aurum, WM086); the footer FAB is gone
 - waitForAnimationToEnd
 - assertVisible: "إضافة حركة"
 

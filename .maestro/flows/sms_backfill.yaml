@@ -1,4 +1,4 @@
-# S-15: Trigger historical SMS backfill from Settings.
+# S-15: Trigger historical SMS backfill from Settings › Messages.
 # Requires: SMS permission granted, some bank SMS in inbox.
 appId: com.athar.personal.debug
 ---
@@ -6,16 +6,18 @@ appId: com.athar.personal.debug
     clearState: false
 - waitForAnimationToEnd
 
-- tapOn: "⋯"
+# Dock gear → grouped root → the pushed Messages page (Aurum, WM086).
+- tapOn: "الإعدادات"
+- waitForAnimationToEnd
+- tapOn: "قراءة الرسائل"
 - waitForAnimationToEnd
 
-- assertVisible: "إعادة فحص الرسائل"
-- tapOn: "ابدأ الفحص"
+- assertVisible: "فحص الرسائل الجديدة"
+- tapOn: "فحص الرسائل الجديدة"
 - waitForAnimationToEnd
 
-# Wait up to 30s for the scan to finish.
-- waitForAnimationToEnd:
-    timeout: 30000
-- assertVisible:
-    text: "تم فحص"
+# Wait up to 30s for the scan to finish (the row subtitle reports the result).
+- extendedWaitUntil:
+    visible:
+      text: "تم فحص.*"
     timeout: 30000

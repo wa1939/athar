@@ -1,0 +1,18 @@
+# WM086: Today quick tile → Recurring rules. With active expense rules the subscriptions
+# board (hero + ring calendar) leads the page; without any, the page stays usable.
+appId: com.athar.personal.debug
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+
+- assertVisible: "الاشتراكات"
+- tapOn: "الاشتراكات"
+- waitForAnimationToEnd
+- assertVisible: "الحركات المتكررة"
+- assertVisible: "كيف تعمل"
+
+# Back to Today.
+- back
+- waitForAnimationToEnd
+- assertVisible: "الاشتراكات"

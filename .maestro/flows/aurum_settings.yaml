@@ -1,0 +1,35 @@
+# WM086: Aurum settings IA — dock gear → grouped root → search filters → pushed Messages page → back.
+appId: com.athar.personal.debug
+---
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd
+
+# Start from Today so the settings root is fresh (a resumed session may keep an old query).
+- tapOn: "اليوم"
+- waitForAnimationToEnd
+- tapOn: "الإعدادات"
+- waitForAnimationToEnd
+- assertVisible: "التفضيلات"
+- assertVisible: "قراءة الرسائل"
+
+# Search narrows the groups to the matching row.
+- tapOn: "ابحث في الإعدادات"
+- inputText: "هجري"
+- waitForAnimationToEnd
+- assertVisible: "عرض التاريخ الهجري"
+- assertNotVisible: "قراءة الرسائل"
+
+# Clearing restores the full list.
+- eraseText: 10
+- hideKeyboard
+- waitForAnimationToEnd
+- assertVisible: "قراءة الرسائل"
+
+# Messages is a pushed page with its own header and back.
+- tapOn: "قراءة الرسائل"
+- waitForAnimationToEnd
+- assertVisible: "فحص الرسائل الجديدة"
+- back
+- waitForAnimationToEnd
+- assertVisible: "التفضيلات"

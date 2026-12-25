@@ -7,13 +7,14 @@ appId: com.athar.personal.debug
     clearState: false
 - waitForAnimationToEnd
 
-# Send the test SMS via the emulator console.
-- runScript: |
-    output.adb = exec("adb emu sms send AlRajhiBank \"Purchase SAR 200.00\\nCard 1234\\nAt STARBUCKS 1234\"")
+# The SMS is injected from the shell right before this flow (emulator console) — run:
+#   adb shell pm grant com.athar.personal.debug android.permission.RECEIVE_SMS
+#   adb emu sms send AlRajhiBank "Purchase SAR 200.00\nCard 1234\nAt STARBUCKS 1234"
 
 # Pending tray should appear with the parsed transaction.
-- assertVisible:
-    text: "بانتظار التأكيد"
+- extendedWaitUntil:
+    visible:
+      text: "بانتظار التأكيد"
     timeout: 10000
 - assertVisible: "STARBUCKS"
 
