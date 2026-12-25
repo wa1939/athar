@@ -12,6 +12,9 @@ object Routes {
     @Serializable data object Trends
     @Serializable data object Plan
     @Serializable data object Settings
+    @Serializable data object SettingsMessages
+    @Serializable data object SettingsImportExport
+    @Serializable data object SettingsCategorization
     @Serializable data object Categories
     @Serializable data object SmsAudit
     @Serializable data object ActivityLog

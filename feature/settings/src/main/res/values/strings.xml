@@ -475,4 +475,28 @@
     <string name="settings_merchant_catalog_status_unsupported">هذا الإصدار من أثر لا يدعم التنزيل (بلا اتصال).</string>
     <string name="settings_merchant_catalog_offline_note">الكتالوج الذي حمّلته يبقى صالحًا للاستخدام دون اتصال حتى مع إيقاف التحديثات. إعادة الضبط تعيد قواعدك الشخصية وسجلّك كما هما.</string>
 
+
+    <!-- Aurum redesign · settings IA (wave 1) -->
+    <string name="settings_section_preferences">التفضيلات</string>
+    <string name="settings_section_manage">الإدارة</string>
+    <string name="settings_search_hint">ابحث في الإعدادات</string>
+    <string name="settings_search_empty">لا نتائج لـ «%1$s»</string>
+    <string name="settings_sms_title">قراءة الرسائل</string>
+    <string name="settings_sms_value_enabled">مفعّلة</string>
+    <string name="settings_sms_value_disabled">غير مفعّلة</string>
+    <string name="settings_messages_title">الرسائل</string>
+    <string name="settings_scanning_section">الفحص</string>
+    <string name="settings_recording_section">التسجيل</string>
+    <string name="settings_logs_section">السجلات والقوالب</string>
+    <string name="settings_note_messages">تُقرأ رسائل البنوك محليًا على جهازك ولا تغادره أبدًا.</string>
+    <string name="settings_note_data">النسخ الاحتياطية مشفّرة بكلمة مرور تختارها أنت، ولا يمكن استرجاعها بدونها.</string>
+    <string name="settings_note_import">يعرض أثر معاينة قبل أي استيراد، ولا يحدّث شيئًا إلا بعد تأكيدك.</string>
+    <string name="settings_import_export_title">الاستيراد والتصدير</string>
+    <string name="settings_import_export_value">كشوف · TMOAP · CSV · PDF</string>
+    <string name="settings_import_section">استيراد</string>
+    <string name="settings_export_section">تصدير</string>
+    <string name="settings_own_accounts_count">%1$d رقم محفوظ</string>
+    <string name="settings_updates_value">عبر Obtainium</string>
+    <string name="settings_backup_encryption_note">التشفير AES-256-GCM · المفتاح لا يغادر جهازك</string>
+    <string name="settings_footer_local">كل بياناتك محفوظة محليًا على جهازك. لا حسابات، لا خوادم، لا تتبع.</string>
 </resources>

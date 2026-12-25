@@ -475,4 +475,28 @@
     <string name="settings_merchant_catalog_status_unsupported">This build of Athar cannot download (no network capability).</string>
     <string name="settings_merchant_catalog_offline_note">A downloaded catalog stays usable offline even with updates disabled. Reset keeps your personal rules and history exactly as they are.</string>
 
+
+    <!-- Aurum redesign · settings IA (wave 1) -->
+    <string name="settings_section_preferences">Preferences</string>
+    <string name="settings_section_manage">Manage</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No results for "%1$s"</string>
+    <string name="settings_sms_title">SMS reading</string>
+    <string name="settings_sms_value_enabled">Enabled</string>
+    <string name="settings_sms_value_disabled">Disabled</string>
+    <string name="settings_messages_title">Messages</string>
+    <string name="settings_scanning_section">Scanning</string>
+    <string name="settings_recording_section">Recording</string>
+    <string name="settings_logs_section">Logs &amp; templates</string>
+    <string name="settings_note_messages">Bank SMS are read locally on your device. They never leave it.</string>
+    <string name="settings_note_data">Backups are encrypted with a passphrase you choose. They cannot be restored without it.</string>
+    <string name="settings_note_import">Athar previews every import first and changes nothing until you confirm.</string>
+    <string name="settings_import_export_title">Import &amp; export</string>
+    <string name="settings_import_export_value">Statements · TMOAP · CSV · PDF</string>
+    <string name="settings_import_section">Import</string>
+    <string name="settings_export_section">Export</string>
+    <string name="settings_own_accounts_count">%1$d numbers saved</string>
+    <string name="settings_updates_value">Via Obtainium</string>
+    <string name="settings_backup_encryption_note">AES-256-GCM encryption · the key never leaves your device</string>
+    <string name="settings_footer_local">All your data is stored locally on your device. No accounts, no servers, no tracking.</string>
 </resources>

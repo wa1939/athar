@@ -1,22 +1,20 @@
 package com.athar.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,12 +22,12 @@ import android.app.Activity
 import android.content.ContextWrapper
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -42,18 +40,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.athar.R
-import com.athar.core.designsystem.component.AtharBottomBar
-import com.athar.core.designsystem.component.AtharBottomBarItem
+import com.athar.core.designsystem.component.AtharDock
+import com.athar.core.designsystem.component.AtharDockItem
+import com.athar.core.designsystem.component.AtharIcon
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.display.LocalDisplayCurrency
 import com.athar.core.designsystem.display.LocalHijriEnabled
 import com.athar.core.designsystem.theme.AtharTheme
-import com.athar.core.designsystem.theme.MinTouchTarget
 import com.athar.feature.plan.PlanScreen
 import com.athar.feature.settings.AccountsScreen
 import com.athar.feature.settings.ActivityLogScreen
 import com.athar.feature.settings.CategoriesScreen
 import com.athar.feature.settings.RecurringRulesScreen
+import com.athar.feature.settings.SettingsCategorizationScreen
+import com.athar.feature.settings.SettingsImportExportScreen
+import com.athar.feature.settings.SettingsMessagesScreen
 import com.athar.feature.settings.SettingsScreen
 import com.athar.feature.settings.SmsAuditScreen
 import com.athar.feature.settings.UserTemplatesScreen
@@ -99,8 +100,14 @@ fun AtharApp() {
         routeName.endsWith("RecurringRules") ||
         routeName.endsWith("Accounts") ||
         routeName.endsWith("History") ||
-        routeName.endsWith("HistoryRepeatedBacklog")
+        routeName.endsWith("HistoryRepeatedBacklog") ||
+        routeName.endsWith("SettingsMessages") ||
+        routeName.endsWith("SettingsImportExport") ||
+        routeName.endsWith("SettingsCategorization")
+    // Pushed pages inside the settings area hide the dock (Aurum); the Settings root keeps it.
+    val isSettingsPage = isSettingsArea && !routeName.endsWith("Settings")
     val theme = AtharTheme
+    var addRequest by remember { mutableIntStateOf(0) }
 
     // WM085: direction follows the APP language, not the device locale —
     // Arabic-first: RTL unless the user explicitly chose English UI.
@@ -112,24 +119,15 @@ fun AtharApp() {
     ) {
         Scaffold(
             topBar = {
-                if (!isOnboarding && !isSettingsArea) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = theme.spacing.s, vertical = theme.spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        SettingsGear(onClick = { navController.navigate(Routes.Settings) })
-                    }
-                }
+                // Aurum: no ⋯ gear in the top bar — the dock carries Settings. The spacer keeps the
+                // status-bar inset consumed for every screen exactly as the old top bar did.
+                if (!isOnboarding) Spacer(Modifier.fillMaxWidth().statusBarsPadding())
             },
             bottomBar = {
-                if (!isOnboarding) {
-                    AtharBottomBar(
-                        items = TopLevelTabs,
-                        selectedKey = current.topLevelTabKey().orEmpty(),
+                if (!isOnboarding && !isSettingsPage) {
+                    AtharDock(
+                        items = TopLevelTabs.map { AtharDockItem(it, tabIcon(it), tabLabel(it)) },
+                        selectedKey = current.topLevelTabKey(),
                         onSelect = { key ->
                             // Do not save Settings/details as the restored leaf of a main tab.
                             while (navController.currentBackStackEntry.topLevelTabKey() == null &&
@@ -149,6 +147,21 @@ fun AtharApp() {
                                 restoreState = true
                             }
                         },
+                        onAdd = {
+                            // The add sheet lives in Today; go there first if needed, then request it once.
+                            if (current.topLevelTabKey() != "today") {
+                                navController.navigate(Routes.Today) {
+                                    popUpTo(Routes.Today) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                            addRequest++
+                        },
+                        addLabel = stringResource(com.athar.core.designsystem.R.string.ds_add_transaction),
+                        onSettings = { navController.navigate(Routes.Settings) },
+                        settingsLabel = stringResource(R.string.tab_settings),
+                        settingsSelected = routeName.endsWith("Settings"),
                     )
                 }
             },
@@ -208,6 +221,7 @@ fun AtharApp() {
                     TodayScreen(
                         onOpenHistory = { navController.navigate(Routes.History) },
                         onOpenRepeatedBacklog = { navController.navigate(Routes.HistoryRepeatedBacklog) },
+                        addRequest = addRequest,
                     )
                 }
                 composable<Routes.Trends> { TrendsScreen() }
@@ -221,11 +235,40 @@ fun AtharApp() {
                         onOpenRecurringRules = { navController.navigate(Routes.RecurringRules) },
                         onOpenAccounts = { navController.navigate(Routes.Accounts) },
                         onOpenHistory = { navController.navigate(Routes.History) },
+                        onOpenMessages = { navController.navigate(Routes.SettingsMessages) },
+                        onOpenImportExport = { navController.navigate(Routes.SettingsImportExport) },
+                        onOpenCategorization = { navController.navigate(Routes.SettingsCategorization) },
                         onApplyLocale = { tag ->
                             LocaleHelper.persist(context, tag)
                             activity?.recreate()
                         },
                     )
+                }
+                // Settings sub-pages slide in from the trailing edge (left in RTL), fade back out.
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val pushIn = { slideInHorizontally(tween(280, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { x -> if (rtl) -x else x } + fadeIn(tween(200)) }
+                val pushOut = { slideOutHorizontally(tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { x -> if (rtl) -x else x } + fadeOut(tween(180)) }
+                composable<Routes.SettingsMessages>(
+                    enterTransition = { pushIn() },
+                    popExitTransition = { pushOut() },
+                ) {
+                    SettingsMessagesScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenSmsAudit = { navController.navigate(Routes.SmsAudit) },
+                        onOpenUserTemplates = { navController.navigate(Routes.UserTemplates) },
+                    )
+                }
+                composable<Routes.SettingsImportExport>(
+                    enterTransition = { pushIn() },
+                    popExitTransition = { pushOut() },
+                ) {
+                    SettingsImportExportScreen(onBack = { navController.popBackStack() })
+                }
+                composable<Routes.SettingsCategorization>(
+                    enterTransition = { pushIn() },
+                    popExitTransition = { pushOut() },
+                ) {
+                    SettingsCategorizationScreen(onBack = { navController.popBackStack() })
                 }
                 composable<Routes.UserTemplates> {
                     UserTemplatesScreen(onBack = { navController.popBackStack() })
@@ -275,28 +318,22 @@ private fun StartupLoading() {
     }
 }
 
-@Composable
-private fun SettingsGear(onClick: () -> Unit) {
-    val theme = AtharTheme
-    Box(
-        modifier = Modifier
-            .size(MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(theme.colors.parchment)
-            .clickable(
-                onClickLabel = stringResource(R.string.tab_settings),
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        AtharText(text = "⋯", style = theme.typography.title, color = theme.colors.muted)
-    }
+/** Top-level destinations, in dock order (the “+” sits after the second). */
+private val TopLevelTabs: List<String> = listOf("today", "trends", "plan")
+
+private fun tabIcon(key: String): AtharIcon = when (key) {
+    "trends" -> AtharIcon.Trends
+    "plan" -> AtharIcon.Target
+    else -> AtharIcon.Home
 }
 
-private val TopLevelTabs: List<AtharBottomBarItem> = listOf(
-    AtharBottomBarItem(key = "today", labelEn = "Today", labelAr = "اليوم"),
-    AtharBottomBarItem(key = "trends", labelEn = "Trends", labelAr = "النمط"),
-    AtharBottomBarItem(key = "plan", labelEn = "Plan", labelAr = "الخطة"),
+@Composable
+private fun tabLabel(key: String): String = stringResource(
+    when (key) {
+        "trends" -> R.string.tab_trends
+        "plan" -> R.string.tab_plan
+        else -> R.string.tab_today
+    },
 )
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

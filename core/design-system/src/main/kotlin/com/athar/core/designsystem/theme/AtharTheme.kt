@@ -25,6 +25,10 @@ object AtharTheme {
 
     val typography: AtharTypography
         @Composable @ReadOnlyComposable get() = LocalAtharTypography.current
+
+    /** Shape scale of the Aurum redesign — tile · card · group · sheet · pill. */
+    val shapes: AtharShapes
+        @Composable @ReadOnlyComposable get() = LocalAtharShapes.current
 }
 
 @Composable
@@ -44,6 +48,7 @@ fun AtharTheme(
         LocalAtharColors provides atharColors,
         LocalAtharSpacing provides AtharSpacing(),
         LocalAtharTypography provides AtharTypographyDefaults,
+        LocalAtharShapes provides AtharShapesDefault,
         LocalLayoutDirection provides LayoutDirection.Rtl,
     ) {
         MaterialTheme(

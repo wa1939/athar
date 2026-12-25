@@ -36,6 +36,7 @@ fun TodayScreen(
     onOpenHistory: () -> Unit = {},
     onOpenRepeatedBacklog: () -> Unit = {},
     modifier: Modifier = Modifier,
+    addRequest: Int = 0,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -43,6 +44,10 @@ fun TodayScreen(
     val pendingSuggestionApply by viewModel.lastPendingSuggestionApply.collectAsStateWithLifecycle()
     var showAddSheet by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Transaction?>(null) }
+    // The dock “+” (Aurum) requests the add sheet from outside the screen; each increment opens it once.
+    LaunchedEffect(addRequest) {
+        if (addRequest > 0) showAddSheet = true
+    }
 
     LaunchedEffect(backfill) {
         if (backfill != null) {
