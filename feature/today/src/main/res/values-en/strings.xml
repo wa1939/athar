@@ -203,7 +203,6 @@
 
     <string name="today_caption_recorded_balance">Opening balances and recorded activity, not a live bank balance.</string>
     <string name="today_goals_emergency_needs_balance">Emergency coverage needs a verified balance.</string>
-    <string name="today_loading">Loading recorded activity</string>
     <!-- Aurum canopy (wave 2) -->
     <string name="today_canopy_hijri_date">%2$s %1$d, %3$d AH</string>
     <string name="today_quick_add">Add</string>
