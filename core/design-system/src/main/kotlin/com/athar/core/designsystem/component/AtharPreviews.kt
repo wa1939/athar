@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,9 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.athar.core.common.money.Money
+import com.athar.core.designsystem.display.MoneyTextFormat
 import com.athar.core.designsystem.theme.AtharTheme
 import com.athar.core.designsystem.theme.AtharTint
 import com.athar.core.designsystem.theme.solid
+import java.util.Locale
 
 /**
  * IDE previews for the Aurum components (CONTRIBUTING: every reusable composable has one).
@@ -54,9 +55,16 @@ private fun CanopySample(dark: Boolean) {
                 AtharNumber(money = SampleMoney, landmark = true, color = AtharTheme.colors.heroInk)
                 Spacer(Modifier.height(10.dp))
                 val (income, expense) = splitBarLabels()
-                AtharSplitBar(incomeFraction = 0.586f, incomeLabel = "$income · 14,500 ر.س", expenseLabel = "$expense · 10,220 ر.س")
+                val locale = Locale.forLanguageTag("ar")
+                AtharSplitBar(
+                    incomeFraction = 0.586f,
+                    incomeLabel = "$income · ${MoneyTextFormat.format(14500.toBigDecimal(), "SAR", locale)}",
+                    expenseLabel = "$expense · ${MoneyTextFormat.format(10220.toBigDecimal(), "SAR", locale)}",
+                )
             }
-            Row(Modifier.padding(horizontal = 16.dp).offset(y = -CanopyOverlap), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // The canopy reports its overlap-reduced height, so the first row rides over the gold by
+            // CanopyOverlap with no offset of its own (same as AurumSnapshotTest.renderCanopyPieces).
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AtharQuickTile(icon = AtharIcon.Plus, title = "إضافة", subtitle = "حركة يدوية", tint = AtharTint.Gold, onClick = {}, modifier = Modifier.weight(1f))
                 AtharQuickTile(icon = AtharIcon.Inbox, title = "مراجعة", subtitle = "الحركات المعلّقة", tint = AtharTint.Terra, badge = 3, onClick = {}, modifier = Modifier.weight(1f))
                 AtharQuickTile(icon = AtharIcon.Refresh, title = "الاشتراكات", subtitle = "الحركات المتكررة", tint = AtharTint.Teal, onClick = {}, modifier = Modifier.weight(1f))

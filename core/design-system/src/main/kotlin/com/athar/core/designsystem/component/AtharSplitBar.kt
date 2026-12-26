@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -35,8 +34,9 @@ import com.athar.core.designsystem.theme.AtharTheme
  * after the landmark figure. Cream = income, dark = spending; both legends in [AtharColors.heroSub].
  * Amounts are pre-formatted strings so the caller owns money policy (Latin digits, LTR isolation).
  *
- * Legends share the row equally (weight 1f each) so neither can squeeze the other's figure into an
- * ellipsis; when both labels no longer fit side by side (narrow width, large font scale) they stack.
+ * Legends sit at the row's two ends as wrap-content items once the fit check says the pair goes
+ * side by side; equal weights would halve the row and ellipsize a label wider than half of it even
+ * though the pair fits. When the pair no longer fits (narrow width, large font scale) they stack.
  */
 @Composable
 fun AtharSplitBar(
@@ -81,15 +81,15 @@ fun AtharSplitBar(
                     LegendItem(color = barExpense, label = expenseLabel, text = text, style = legendStyle, modifier = Modifier.align(Alignment.End))
                 }
             } else {
+                // The fit check above guarantees both items fit: wrap-content at the row's ends, no weights
+                // (a weight(1f) half ellipsized an asymmetric label wider than W/2 − its dot and gap).
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    LegendItem(color = barIncome, label = incomeLabel, text = text, style = legendStyle, modifier = Modifier.weight(1f))
-                    LegendItem(
-                        color = barExpense, label = expenseLabel, text = text, style = legendStyle,
-                        modifier = Modifier.weight(1f).wrapContentWidth(Alignment.End),
-                    )
+                    LegendItem(color = barIncome, label = incomeLabel, text = text, style = legendStyle)
+                    LegendItem(color = barExpense, label = expenseLabel, text = text, style = legendStyle)
                 }
             }
         }

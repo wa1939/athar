@@ -106,7 +106,9 @@ private fun DockItem(item: AtharDockItem, selected: Boolean, onClick: () -> Unit
     val tint = if (selected) AtharTint.Gold.content(theme.colors) else theme.colors.muted
     Column(
         modifier = Modifier
-            .widthIn(min = 62.dp)
+            // 60 dp slots keep the whole dock within a 360 dp screen: 3 × 60 + add 58 + divider 9 + gear 48
+            // + 5 × 2 dp spacing + 2 × 6 dp padding = 317 dp ≤ 320 dp after the 20 dp outer padding.
+            .widthIn(min = 60.dp)
             .clip(theme.shapes.pill)
             .background(if (selected) AtharTint.Gold.container(theme.colors) else theme.colors.surface.copy(alpha = 0f))
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
