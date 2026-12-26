@@ -1,6 +1,7 @@
 package com.athar.feature.settings
 
 import com.athar.core.common.money.Money
+import com.athar.core.designsystem.theme.AtharTint
 import com.athar.core.domain.model.Cadence
 import com.athar.core.domain.model.RecurringRule
 import com.athar.core.domain.model.TxType
@@ -8,6 +9,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
+import java.math.BigDecimal
 import java.time.YearMonth
 
 /** Date logic behind the subscriptions ring calendar (Aurum wave 2). */
@@ -27,11 +29,12 @@ class SubscriptionsBoardTest {
         nextRun: LocalDate = LocalDate(2026, 12, 10),
         active: Boolean = true,
         type: TxType = TxType.EXPENSE,
+        currency: String = "SAR",
     ) = RecurringRule(
         id = id,
         displayName = name,
         merchant = name,
-        amount = Money.ofMinor(5_500, "SAR"),
+        amount = Money.ofMinor(5_500, currency),
         type = type,
         accountId = "acc",
         categoryId = null,
@@ -89,6 +92,68 @@ class SubscriptionsBoardTest {
     fun `two rules on one day become two occurrences for one calendar tile`() {
         val rules = listOf(rule(id = "a", dayOfMonth = 10), rule(id = "b", dayOfMonth = 10))
         assertThat(subscriptionOccurrences(rules, december, today)).hasSize(2)
+    }
+
+    @Test
+    fun `quarterly rule anchored in november lands in february may august and november, never december`() {
+        val quarterly = rule(cadence = Cadence.QUARTERLY, dayOfMonth = 15, nextRun = LocalDate(2026, 11, 15))
+        val hits = (1..12).flatMap { m -> subscriptionOccurrences(listOf(quarterly), YearMonth.of(2027, m), today).map { it.date } }
+        assertThat(hits).containsExactly(
+            java.time.LocalDate.of(2027, 2, 15),
+            java.time.LocalDate.of(2027, 5, 15),
+            java.time.LocalDate.of(2027, 8, 15),
+            java.time.LocalDate.of(2027, 11, 15),
+        ).inOrder()
+        assertThat(subscriptionOccurrences(listOf(quarterly), YearMonth.of(2026, 12), today)).isEmpty()
+        assertThat(subscriptionOccurrences(listOf(quarterly), YearMonth.of(2026, 11), today).single().date)
+            .isEqualTo(java.time.LocalDate.of(2026, 11, 15))
+    }
+
+    @Test
+    fun `monthly day 31 lands on february 29 in the 2028 leap year`() {
+        val february = subscriptionOccurrences(listOf(rule(dayOfMonth = 31)), YearMonth.of(2028, 2), today)
+        assertThat(february.single().date).isEqualTo(java.time.LocalDate.of(2028, 2, 29))
+    }
+
+    @Test
+    fun `tint index stays in range for an Int MIN_VALUE hash code`() {
+        // "polygenelubricants" is the classic String whose hashCode is exactly Int.MIN_VALUE.
+        val size = AtharTint.entries.size
+        assertThat("polygenelubricants".hashCode()).isEqualTo(Int.MIN_VALUE)
+        val index = tintIndexFor("polygenelubricants", size)
+        assertThat(index).isEqualTo(Math.floorMod(Int.MIN_VALUE, size))
+        assertThat(index).isAtLeast(0)
+        assertThat(index).isLessThan(size)
+    }
+
+    @Test
+    fun `hero keeps the current month remainder and withholds it for a past month`() {
+        val rules = listOf(rule(dayOfMonth = 10), rule(id = "b", dayOfMonth = 20))
+        val current = subscriptionOccurrences(rules, december, today)
+        val hero = subscriptionsHero(current, isCurrentMonth = true, displayCurrency = "SAR")
+        assertThat(hero).isNotNull()
+        assertThat(hero!!.remaining).isEqualTo(BigDecimal("110.00"))
+        assertThat(hero.paidCount).isEqualTo(0)
+        assertThat(hero.total).isEqualTo(2)
+        assertThat(hero.otherCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `past month hero is withheld because the single lastRunDate cannot vouch for history`() {
+        val november = YearMonth.of(2026, 11)
+        // The rule ran in December; viewed from December, November's tile cannot be proven paid.
+        val occurrences = subscriptionOccurrences(listOf(rule(lastRun = LocalDate(2026, 12, 10))), november, today)
+        assertThat(occurrences.single().paid).isFalse()
+        assertThat(subscriptionsHero(occurrences, isCurrentMonth = false, displayCurrency = "SAR")).isNull()
+    }
+
+    @Test
+    fun `hero separates other-currency subscriptions from the display-currency remainder`() {
+        val rules = listOf(rule(dayOfMonth = 10), rule(id = "usd", dayOfMonth = 20, currency = "USD"))
+        val hero = subscriptionsHero(subscriptionOccurrences(rules, december, today), isCurrentMonth = true, displayCurrency = "SAR")
+        assertThat(hero!!.remaining).isEqualTo(BigDecimal("55.00"))
+        assertThat(hero.otherCount).isEqualTo(1)
+        assertThat(hero.total).isEqualTo(2)
     }
 
     @Test

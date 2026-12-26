@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -124,13 +125,16 @@ fun SettingsMessagesScreen(
                     1 -> AtharSettingRow(
                         icon = AtharIcon.Refresh, tint = AtharTint.Rose, title = stringResource(R.string.settings_rescan_title),
                         subtitle = rescanSubtitle, danger = true, enabled = !rescanWorking,
-                        onClick = { if (rescanDone != null) viewModel.clearRescanStatus() else showRescanConfirm = true },
+                        // The row is always the action; a finished result clears through its own OK.
+                        onClick = { showRescanConfirm = true },
+                        trailing = if (rescanDone != null) ({ StatusOkButton(onClick = viewModel::clearRescanStatus) }) else null,
                         onInfo = { info = rescanInfo },
                     )
                     else -> AtharSettingRow(
                         icon = AtharIcon.History, tint = AtharTint.Teal, title = stringResource(R.string.settings_recover_title),
                         subtitle = recoverSubtitle ?: stringResource(R.string.settings_recover_body), enabled = !recoverWorking,
-                        onClick = { if (recoverDone != null) viewModel.clearRecoverStatus() else viewModel.recoverDismissed() },
+                        onClick = { viewModel.recoverDismissed() },
+                        trailing = if (recoverDone != null) ({ StatusOkButton(onClick = viewModel::clearRecoverStatus) }) else null,
                         onInfo = { info = recoverInfo },
                     )
                 }
@@ -169,6 +173,12 @@ fun SettingsMessagesScreen(
             AtharText(text = body, style = theme.typography.body, color = theme.colors.muted)
         }
     }
+}
+
+/** The “OK” that clears a finished Rescan/Recover result, placed in the row's trailing slot. */
+@Composable
+private fun StatusOkButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { AtharText(stringResource(R.string.settings_action_ok), color = AtharTheme.colors.muted) }
 }
 
 @Composable

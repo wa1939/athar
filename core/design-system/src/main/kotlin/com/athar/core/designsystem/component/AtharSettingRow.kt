@@ -46,6 +46,8 @@ import com.athar.core.designsystem.theme.content
  * - A row with an [onClick] shows an auto-mirrored chevron.
  * - [onInfo] opens the long explanation in a sheet so the row itself stays one line.
  * - [danger] renders a crimson tile + title for destructive actions (rescan, delete).
+ * - [trailing] is an optional slot before the chevron/switch — e.g. the “OK” that clears a finished
+ *   result, so the row itself stays the action (the legacy cards' behaviour).
  */
 @Composable
 fun AtharSettingRow(
@@ -62,6 +64,7 @@ fun AtharSettingRow(
     onInfo: (() -> Unit)? = null,
     danger: Boolean = false,
     enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val theme = AtharTheme
     val isSwitch = switchState != null
@@ -143,6 +146,7 @@ fun AtharSettingRow(
                 )
             }
         }
+        trailing?.invoke()
         if (isSwitch) {
             Switch(
                 checked = switchState,
