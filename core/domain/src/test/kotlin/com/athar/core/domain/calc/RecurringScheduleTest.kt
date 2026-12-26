@@ -26,6 +26,43 @@ class RecurringScheduleTest {
     }
 
     @Test
+    fun `monthly day 31 lands on february 29 in the 2028 leap year`() {
+        val next = RecurringSchedule.nextRunAfter(
+            fromDate = LocalDate(2028, 1, 31),
+            cadence = Cadence.MONTHLY,
+            dayOfMonth = 31,
+            dayOfWeek = null,
+            monthOfYear = null,
+        )
+
+        assertThat(next).isEqualTo(LocalDate(2028, 2, 29))
+    }
+
+    @Test
+    fun `quarterly chain from november lands in february may august and november, never december`() {
+        var cursor = LocalDate(2026, 11, 15)
+        val chain = buildList {
+            repeat(4) {
+                cursor = RecurringSchedule.nextRunAfter(
+                    fromDate = cursor,
+                    cadence = Cadence.QUARTERLY,
+                    dayOfMonth = 15,
+                    dayOfWeek = null,
+                    monthOfYear = null,
+                )
+                add(cursor)
+            }
+        }
+
+        assertThat(chain).containsExactly(
+            LocalDate(2027, 2, 15),
+            LocalDate(2027, 5, 15),
+            LocalDate(2027, 8, 15),
+            LocalDate(2027, 11, 15),
+        ).inOrder()
+    }
+
+    @Test
     fun `weekly rules land on configured day of week`() {
         val next = RecurringSchedule.nextRunAfter(
             fromDate = LocalDate(2026, 6, 13),
