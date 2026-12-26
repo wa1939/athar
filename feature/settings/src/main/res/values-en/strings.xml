@@ -504,7 +504,7 @@
     <string name="settings_subs_prev_month">Previous month</string>
     <string name="settings_subs_next_month">Next month</string>
     <string name="settings_subs_past_month">Past month — scheduled due dates only, without payment status.</string>
-    <string name="settings_subs_day_many">%1$d subscriptions on %2$s</string>
+    <string name="settings_subs_day_many">Several subscriptions on %2$s</string>
     <string name="settings_subs_day_chooser_title">Subscriptions on this day</string>
     <string-array name="settings_subs_weekdays">
         <item>Sun</item><item>Mon</item><item>Tue</item><item>Wed</item><item>Thu</item><item>Fri</item><item>Sat</item>

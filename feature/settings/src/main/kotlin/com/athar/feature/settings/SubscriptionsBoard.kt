@@ -141,7 +141,10 @@ internal fun SubscriptionsBoard(rules: List<RecurringRule>, onOpenRule: (Recurri
             paid = list.all { it.paid },
             count = list.size,
             key = day,
-            // Spoken name of the whole 52 dp day cell: the rule and its date, or how many land there.
+            // Spoken name of the whole 52 dp day cell: the rule and its date, or — when several land
+            // there — the date alone. The count is deliberately not voiced (the pattern leaves %1$d
+            // unreferenced): Arabic plural agreement differs for 3–10 and 11+, and a bare "N · date"
+            // is not a meaningful label; tapping the cell opens the day chooser that names each rule.
             description = if (list.size == 1) "${first.rule.displayName}, $dateText"
             else String.format(AtharNumerals.latinDigitsLocale(locale), dayManyPattern, list.size, dateText),
         )
