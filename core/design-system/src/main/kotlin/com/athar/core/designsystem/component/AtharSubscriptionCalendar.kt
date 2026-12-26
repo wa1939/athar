@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +39,10 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** One subscription on a calendar day. [label] is the tile monogram (initials), [count] > 1 draws a count badge. */
+/**
+ * One subscription on a calendar day. [label] is the tile monogram (initials), [count] > 1 draws a count badge,
+ * and [description] is the spoken name of the whole 52 dp day cell (rule name + date, or “N subscriptions on …”).
+ */
 data class AtharSubscriptionMark(
     val day: Int,
     val label: String,
@@ -46,7 +50,15 @@ data class AtharSubscriptionMark(
     val paid: Boolean,
     val count: Int = 1,
     val key: Any? = null,
+    val description: String = "",
 )
+
+/**
+ * Weekday header labels in calendar order for [weekStart]. [labels] are Sunday-first
+ * (`settings_subs_weekdays`); DayOfWeek is ISO (Monday = 1 … Sunday = 7).
+ */
+internal fun calendarWeekdayLabels(labels: List<String>, weekStart: DayOfWeek): List<String> =
+    List(7) { i -> labels[(weekStart.value % 7 + i) % 7] }
 
 /**
  * The ring-bound calendar — Aurum's subscriptions view (DESIGN.md · Components).
@@ -55,6 +67,9 @@ data class AtharSubscriptionMark(
  * tile (✓ badge once paid, a count badge when two or more land on the day); today is an ink
  * circle. Week start follows [weekStart] (Sunday in the Gulf by default). The caller owns
  * month state and supplies [monthTitle] / [weekdayLabels] with Latin digits already assured.
+ *
+ * Accessibility: the whole 52 dp day cell is one `Role.Button` named by [AtharSubscriptionMark.description];
+ * the monogram is decoration and is not announced.
  */
 @Composable
 fun AtharSubscriptionCalendar(
@@ -114,10 +129,8 @@ fun AtharSubscriptionCalendar(
                 MonthArrow(enabled = nextEnabled, label = nextLabel, previous = false, onClick = onNextMonth)
             }
             // Weekdays in calendar order starting at weekStart.
-            // DayOfWeek is ISO (Monday = 1 … Sunday = 7); labels are Sunday-first.
-            val ordered = List(7) { i -> weekdayLabels[(weekStart.value % 7 + i) % 7] }
             Row(Modifier.fillMaxWidth()) {
-                ordered.forEach { label ->
+                calendarWeekdayLabels(weekdayLabels, weekStart).forEach { label ->
                     Box(Modifier.weight(1f).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
                         Text(text = label, style = theme.typography.caption.copy(fontSize = 12.sp), color = theme.colors.muted, maxLines = 1)
                     }
@@ -132,13 +145,22 @@ fun AtharSubscriptionCalendar(
                         val inMonth = dayNum in 1..ym.lengthOfMonth()
                         val isToday = inMonth && today != null && today.year == year && today.monthValue == month && today.dayOfMonth == dayNum
                         val dayMarks = if (inMonth) byDay[dayNum].orEmpty() else emptyList()
-                        Box(Modifier.weight(1f).height(52.dp), contentAlignment = Alignment.Center) {
+                        val cellModifier = if (dayMarks.isEmpty()) {
+                            Modifier.weight(1f).height(52.dp)
+                        } else {
+                            Modifier
+                                .weight(1f)
+                                .height(52.dp)
+                                .clickable(role = Role.Button) { onMarkClick(dayMarks.first()) }
+                                .semantics { contentDescription = dayMarks.first().description.ifBlank { dayMarks.first().label } }
+                        }
+                        Box(cellModifier, contentAlignment = Alignment.Center) {
                             when {
                                 isToday -> Box(
                                     Modifier.size(34.dp).clip(CircleShape).background(theme.colors.ink),
                                     contentAlignment = Alignment.Center,
                                 ) { Text(text = dayNum.toString(), style = theme.typography.body.copy(fontWeight = FontWeight.Medium), color = theme.colors.parchment) }
-                                dayMarks.isNotEmpty() -> DayTile(marks = dayMarks, onClick = onMarkClick)
+                                dayMarks.isNotEmpty() -> DayTile(marks = dayMarks)
                                 inMonth -> Text(text = dayNum.toString(), style = theme.typography.body, color = theme.colors.ink)
                                 dayNum <= 0 -> Text(text = (ym.minusMonths(1).lengthOfMonth() + dayNum).toString(), style = theme.typography.body, color = theme.colors.muted.copy(alpha = 0.45f))
                                 else -> Text(text = (dayNum - ym.lengthOfMonth()).toString(), style = theme.typography.body, color = theme.colors.muted.copy(alpha = 0.45f))
@@ -198,21 +220,23 @@ private fun MonthArrow(enabled: Boolean, label: String, previous: Boolean, onCli
     }
 }
 
-/** The tilted monogram tile for a day; the first mark's colour/label represents the day. */
+/**
+ * The tilted monogram tile for a day; the first mark's colour/label represents the day. The tile is
+ * decoration only — the surrounding day cell owns the click and the spoken name.
+ */
 @Composable
-private fun DayTile(marks: List<AtharSubscriptionMark>, onClick: (AtharSubscriptionMark) -> Unit) {
+private fun DayTile(marks: List<AtharSubscriptionMark>) {
     val theme = AtharTheme
     val first = marks.first()
     val paid = marks.all { it.paid }
-    Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(34.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .size(30.dp)
                 .graphicsLayer { rotationZ = -5f }
                 .shadow(elevation = 3.dp, shape = RoundedCornerShape(9.dp), clip = false)
                 .clip(RoundedCornerShape(9.dp))
-                .background(first.color)
-                .clickable(role = Role.Button) { onClick(first) },
+                .background(first.color),
             contentAlignment = Alignment.Center,
         ) {
             Text(

@@ -4,15 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import com.athar.core.designsystem.theme.solid
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.athar.core.designsystem.display.MoneyTextFormat
 import com.athar.core.designsystem.theme.AtharTheme
 import com.athar.core.designsystem.theme.AtharTint
 import org.junit.Rule
@@ -121,6 +123,12 @@ class AurumSnapshotTest {
     @Test
     fun canopyPieces_rtl_dark() = renderCanopyPieces(dark = true, name = "canopyPieces_dark")
 
+    @Test
+    fun canopyOverlap_rtl_light() = renderCanopyOverlap(dark = false, name = "canopyOverlap_light")
+
+    @Test
+    fun canopyOverlap_rtl_dark() = renderCanopyOverlap(dark = true, name = "canopyOverlap_dark")
+
     private fun renderCalendar(dark: Boolean, name: String) = paparazzi.snapshot(name = name) {
         AtharTheme(darkTheme = dark) {
             Column(
@@ -155,9 +163,16 @@ class AurumSnapshotTest {
                     AtharNumber(money = com.athar.core.common.money.Money.of(4280.toBigDecimal(), "SAR"), landmark = true, color = AtharTheme.colors.heroInk)
                     Spacer(Modifier.height(10.dp))
                     val (income, expense) = splitBarLabels()
-                    AtharSplitBar(incomeFraction = 0.586f, incomeLabel = "$income · 14,500 ر.س", expenseLabel = "$expense · 10,220 ر.س")
+                    val locale = java.util.Locale.forLanguageTag("ar")
+                    AtharSplitBar(
+                        incomeFraction = 0.586f,
+                        incomeLabel = "$income · ${MoneyTextFormat.format(14500.toBigDecimal(), "SAR", locale)}",
+                        expenseLabel = "$expense · ${MoneyTextFormat.format(10220.toBigDecimal(), "SAR", locale)}",
+                    )
                 }
-                Row(Modifier.padding(horizontal = 16.dp).offset(y = -CanopyOverlap), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                // The canopy reports its overlap-reduced height: the first row rides over the gold by
+                // CanopyOverlap with no offset of its own.
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                     AtharQuickTile(icon = AtharIcon.Plus, title = "إضافة", subtitle = "حركة يدوية", tint = AtharTint.Gold, onClick = {}, modifier = Modifier.weight(1f))
                     AtharQuickTile(icon = AtharIcon.Inbox, title = "مراجعة", subtitle = "الحركات المعلّقة", tint = AtharTint.Terra, badge = 3, onClick = {}, modifier = Modifier.weight(1f))
                     AtharQuickTile(icon = AtharIcon.Refresh, title = "الاشتراكات", subtitle = "الحركات المتكررة", tint = AtharTint.Teal, onClick = {}, modifier = Modifier.weight(1f))
@@ -165,6 +180,37 @@ class AurumSnapshotTest {
                 Row(Modifier.padding(16.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
                     AtharRingGauge(progress = 0.45f, label = "45٪")
                     AtharRingGauge(progress = 1f, label = "100٪", color = AtharTheme.colors.ember, size = 64.dp, stroke = 7.dp)
+                }
+            }
+        }
+    }
+
+    /**
+     * The real-app geometry: the NavHost content starts below the status bar, the canopy draws up
+     * behind it (non-zero [LocalStatusBarInset]) and must still report only the height it occupies
+     * there — so the first list card overlaps the gradient edge by exactly [CanopyOverlap].
+     */
+    private fun renderCanopyOverlap(dark: Boolean, name: String) = paparazzi.snapshot(name = name) {
+        AtharTheme(darkTheme = dark) {
+            val inset = 24.dp
+            CompositionLocalProvider(LocalStatusBarInset provides inset) {
+                Column(Modifier.fillMaxSize().background(AtharTheme.colors.parchment)) {
+                    Spacer(Modifier.height(inset))
+                    AtharCanopy {
+                        AtharText("الجمعة · 25 ديسمبر 2026", style = AtharTheme.typography.overline, color = AtharTheme.colors.heroSub)
+                        Spacer(Modifier.height(6.dp))
+                        AtharNumber(money = com.athar.core.common.money.Money.of(4280.toBigDecimal(), "SAR"), landmark = true, color = AtharTheme.colors.heroInk)
+                    }
+                    // List header: the quick tiles sit exactly CanopyOverlap inside the gradient's bottom edge.
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                    ) {
+                        AtharQuickTile(icon = AtharIcon.Plus, title = "إضافة", subtitle = "حركة يدوية", tint = AtharTint.Gold, onClick = {}, modifier = Modifier.weight(1f))
+                        AtharQuickTile(icon = AtharIcon.Inbox, title = "مراجعة", subtitle = "الحركات المعلّقة", tint = AtharTint.Terra, badge = 3, onClick = {}, modifier = Modifier.weight(1f))
+                        AtharQuickTile(icon = AtharIcon.Refresh, title = "الاشتراكات", subtitle = "الحركات المتكررة", tint = AtharTint.Teal, onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                    AtharGroupCard(title = "قيد المراجعة", rowCount = 1, row = { AtharSettingRow(AtharIcon.Inbox, AtharTint.Terra, "البنك الأهلي", value = "ر.س 120.00", onClick = {}) })
                 }
             }
         }

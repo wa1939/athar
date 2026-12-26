@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -39,6 +40,10 @@ data class AtharDockItem(val key: String, val icon: AtharIcon, val label: String
  * The floating dock — Aurum redesign (approved: icons + centre “+” replace the brief's
  * icon-less bar). `Home · Trends · + · Plan | ⚙`. The active destination gets a gold
  * tint and gold-ink glyph (≥ 4.5:1); the “+” is the primary action and stays ≥ 48 dp.
+ *
+ * Accessibility: the row is one selectable tab group — the destinations *and* the gear are
+ * `Role.Tab` items with a selected state, every target is ≥ 48 dp, and the gear/add buttons
+ * carry their action as `contentDescription` (no duplicate `onClickLabel`).
  *
  * Place in a Scaffold `bottomBar`; the surface around it is transparent so parchment shows.
  */
@@ -69,7 +74,9 @@ fun AtharDock(
             shadowElevation = 12.dp,
         ) {
             Row(
-                modifier = Modifier.padding(6.dp),
+                modifier = Modifier
+                    .selectableGroup()
+                    .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -123,10 +130,10 @@ private fun DockGlyph(icon: AtharIcon, selected: Boolean, label: String, onClick
     val tint = if (selected) AtharTint.Gold.content(theme.colors) else theme.colors.muted
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(if (selected) AtharTint.Gold.container(theme.colors) else theme.colors.surface.copy(alpha = 0f))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         val image: ImageVector = icon.image
@@ -143,7 +150,7 @@ private fun DockAddButton(onClick: () -> Unit, label: String) {
             .size(50.dp)
             .clip(CircleShape)
             .background(theme.colors.ember)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(AtharIcon.Plus.image, contentDescription = label, tint = theme.colors.onEmber, modifier = Modifier.size(26.dp))
