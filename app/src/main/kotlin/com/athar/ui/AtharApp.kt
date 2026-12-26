@@ -28,6 +28,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -60,6 +62,7 @@ import com.athar.feature.settings.SettingsCategorizationScreen
 import com.athar.feature.settings.SettingsImportExportScreen
 import com.athar.feature.settings.SettingsMessagesScreen
 import com.athar.feature.settings.SettingsScreen
+import com.athar.feature.settings.SettingsViewModel
 import com.athar.feature.settings.SmsAuditScreen
 import com.athar.feature.settings.UserTemplatesScreen
 import com.athar.feature.today.HistoryCategoryFilter
@@ -111,7 +114,9 @@ fun AtharApp() {
     // Pushed pages inside the settings area hide the dock (Aurum); the Settings root keeps it.
     val isSettingsPage = isSettingsArea && !routeName.endsWith("Settings")
     val theme = AtharTheme
-    var addRequest by remember { mutableIntStateOf(0) }
+    // Survives process death with Today's own one-shot gate so a restored request is never replayed
+    // nor swallowed (both counters are saved together).
+    var addRequest by rememberSaveable { mutableIntStateOf(0) }
 
     // WM085: direction follows the APP language, not the device locale —
     // Arabic-first: RTL unless the user explicitly chose English UI.
@@ -163,7 +168,8 @@ fun AtharApp() {
                             addRequest++
                         },
                         addLabel = stringResource(com.athar.core.designsystem.R.string.ds_add_transaction),
-                        onSettings = { navController.navigate(Routes.Settings) },
+                        // Repeated gear taps must not stack duplicate Settings entries.
+                        onSettings = { navController.navigate(Routes.Settings) { launchSingleTop = true } },
                         settingsLabel = stringResource(R.string.tab_settings),
                         settingsSelected = routeName.endsWith("Settings"),
                     )
@@ -266,19 +272,26 @@ fun AtharApp() {
                         onBack = { navController.popBackStack() },
                         onOpenSmsAudit = { navController.navigate(Routes.SmsAudit) },
                         onOpenUserTemplates = { navController.navigate(Routes.UserTemplates) },
+                        viewModel = navController.settingsAreaViewModel(),
                     )
                 }
                 composable<Routes.SettingsImportExport>(
                     enterTransition = { pushIn() },
                     popExitTransition = { pushOut() },
                 ) {
-                    SettingsImportExportScreen(onBack = { navController.popBackStack() })
+                    SettingsImportExportScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = navController.settingsAreaViewModel(),
+                    )
                 }
                 composable<Routes.SettingsCategorization>(
                     enterTransition = { pushIn() },
                     popExitTransition = { pushOut() },
                 ) {
-                    SettingsCategorizationScreen(onBack = { navController.popBackStack() })
+                    SettingsCategorizationScreen(
+                        onBack = { navController.popBackStack() },
+                        viewModel = navController.settingsAreaViewModel(),
+                    )
                 }
                 composable<Routes.UserTemplates> {
                     UserTemplatesScreen(onBack = { navController.popBackStack() })
@@ -328,6 +341,16 @@ private fun StartupLoading() {
         )
     }
 }
+
+/**
+ * The Settings area's own ViewModel, scoped to the Settings back-stack entry. The pushed pages
+ * (Messages · Import & export · Categorization) share it instead of each getting a fresh
+ * `hiltViewModel()` for their own entry — so Back never cancels an in-flight import, backfill
+ * or rescan, and every status surface reads the same source.
+ */
+@Composable
+private fun NavHostController.settingsAreaViewModel(): SettingsViewModel =
+    hiltViewModel(viewModelStoreOwner = getBackStackEntry(Routes.Settings))
 
 /** Top-level destinations, in dock order (the “+” sits after the second). */
 private val TopLevelTabs: List<String> = listOf("today", "trends", "plan")

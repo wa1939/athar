@@ -1,7 +1,5 @@
 package com.athar.feature.today
 
-import com.athar.core.designsystem.component.CanopyOverlap
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +45,12 @@ fun TodayScreen(
     val pendingSuggestionApply by viewModel.lastPendingSuggestionApply.collectAsStateWithLifecycle()
     var showAddSheet by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Transaction?>(null) }
-    // The dock “+” (Aurum) requests the add sheet from outside the screen; each increment opens it once.
+    // The dock “+” (Aurum) requests the add sheet from outside the screen. Each new request opens it
+    // once: the gate survives Today's re-creation (tab switch, History → back), so a request that was
+    // already handled never re-opens the sheet on return.
+    val addGate = rememberSaveable(saver = AddRequestGate.Saver) { AddRequestGate() }
     LaunchedEffect(addRequest) {
-        if (addRequest > 0) showAddSheet = true
+        if (addGate.accept(addRequest)) showAddSheet = true
     }
 
     LaunchedEffect(backfill) {
@@ -137,13 +139,14 @@ internal fun TodayContent(
             .background(theme.colors.parchment),
     ) {
         val rows = remember(state) { buildTodayRows(state) }
-        // Aurum: the canopy is fixed; the list rides up over its bottom edge (cards float on gold).
+        // Aurum: the canopy is fixed and reports the height it occupies less the card overlap, so
+        // the first row simply starts there and rides up over the gradient's bottom edge.
         if (!state.isLoading) TodayCanopy(state)
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().offset(y = -CanopyOverlap),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(
                 start = theme.spacing.m, end = theme.spacing.m, top = theme.spacing.m,
-                bottom = theme.spacing.xl + CanopyOverlap,
+                bottom = theme.spacing.xl,
             ),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
         ) {
