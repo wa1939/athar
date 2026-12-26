@@ -2,14 +2,10 @@ package com.athar.feature.trends
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
-import java.text.DecimalFormat
-import java.text.NumberFormat
 import java.util.Locale
 import java.util.Locale.US
 
 class TrendsPercentage071Test {
-
-    private fun arabicDecimal(): DecimalFormat = NumberFormat.getNumberInstance(Locale("ar")) as DecimalFormat
 
     @Test
     fun `english number keeps one decimal and no percent sign`() {
@@ -39,17 +35,28 @@ class TrendsPercentage071Test {
 
     @Test
     fun `arabic locale uses latin digits and keeps the arabic percent sign`() {
-        val number = TrendsPercentage071.number(44.3, Locale("ar"))
-        val token = TrendsPercentage071.token(1099.0, Locale("ar"))
-        assertThat(number).isNotNull()
-        assertThat(token).isNotNull()
-        // Numeral policy: Latin digits everywhere — no Arabic-Indic digit may appear.
-        val arabicIndic = "٠١٢٣٤٥٦٧٨٩"
-        assertThat(number!!.none { it in arabicIndic }).isTrue()
-        assertThat(token!!.none { it in arabicIndic }).isTrue()
-        assertThat(number).isEqualTo("44.3")
-        assertThat(token).contains("1,099")
-        assertThat(token).contains(arabicDecimal().decimalFormatSymbols.percent.toString())
+        for (arabic in listOf(Locale.forLanguageTag("ar-u-nu-latn"), Locale.forLanguageTag("ar-SA-u-nu-latn"))) {
+            val number = TrendsPercentage071.number(44.3, arabic)
+            val token = TrendsPercentage071.token(1099.0, arabic)
+            assertThat(number).isNotNull()
+            assertThat(token).isNotNull()
+            // Numeral policy: Latin digits everywhere — no Arabic-Indic digit may appear.
+            val arabicIndic = "٠١٢٣٤٥٦٧٨٩"
+            assertThat(number!!.none { it in arabicIndic }).isTrue()
+            assertThat(token!!.none { it in arabicIndic }).isTrue()
+            assertThat(number).isEqualTo("44.3")
+            // The sign is chosen by language (Arabic ٪): the JDK gives `ar-u-nu-latn` a Latin `%`
+            // but `ar-SA-u-nu-latn` the Arabic ٪ — the tag's region must never decide this.
+            assertThat(token).isEqualTo("1,099٪")
+        }
+    }
+
+    @Test
+    fun `signed arabic token keeps its plus and the arabic percent sign`() {
+        assertThat(TrendsPercentage071.token(25.0, Locale.forLanguageTag("ar-SA-u-nu-latn"), alwaysSigned = true))
+            .isEqualTo("+25٪")
+        assertThat(TrendsPercentage071.magnitudeToken(215240017.0, Locale.forLanguageTag("ar-u-nu-latn")))
+            .isEqualTo("215,240,017٪")
     }
 
     @Test

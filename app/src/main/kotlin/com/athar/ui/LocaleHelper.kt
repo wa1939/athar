@@ -25,19 +25,17 @@ internal object LocaleHelper {
      */
     fun wrap(base: Context): Context {
         val tag = prefs(base).getString(KEY_LANGUAGE_TAG, "").orEmpty()
-        val explicit = tag.isNotBlank()
-        val resolved: Locale = if (explicit) Locale.forLanguageTag(tag) else base.resources.configuration.locales[0] ?: Locale.getDefault()
         // Numeral policy: Latin digits (0-9) in every language. Arabic is pinned to the `latn`
         // numbering system so `Resources.getString(id, %d)` and every ICU formatter render Latin
         // digits on device; resource lookup still matches `ar`, direction stays RTL.
-        val locale = AtharNumerals.latinDigitsLocale(resolved)
-        if (!explicit && locale == resolved) return base
-        Locale.setDefault(locale)
+        val resolved = resolveAppLocale(tag, base.resources.configuration.locales[0] ?: Locale.getDefault())
+            ?: return base
+        Locale.setDefault(resolved.locale)
         val config = Configuration(base.resources.configuration).apply {
-            setLocale(locale)
+            setLocale(resolved.locale)
             // setLocale doesn't propagate the layout direction in API 28+; do it explicitly so
             // English flips to LTR and Arabic stays RTL on activity recreate.
-            setLayoutDirection(resolved)
+            setLayoutDirection(resolved.layoutLocale)
         }
         return base.createConfigurationContext(config)
     }
@@ -49,4 +47,20 @@ internal object LocaleHelper {
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+}
+
+/** What [LocaleHelper.wrap] applies: the numeral-pinned locale and the locale that drives layout direction. */
+internal data class ResolvedAppLocale(val locale: Locale, val layoutLocale: Locale)
+
+/**
+ * Pure resolution behind [LocaleHelper.wrap]. [tag] is the persisted user choice (blank = follow
+ * the system); [systemLocale] is the device's first locale. Returns null when nothing needs to
+ * change ([tag] blank and the system locale is not Arabic).
+ */
+internal fun resolveAppLocale(tag: String, systemLocale: Locale): ResolvedAppLocale? {
+    val explicit = tag.isNotBlank()
+    val resolved = if (explicit) Locale.forLanguageTag(tag) else systemLocale
+    val locale = AtharNumerals.latinDigitsLocale(resolved)
+    if (!explicit && locale == resolved) return null
+    return ResolvedAppLocale(locale = locale, layoutLocale = resolved)
 }

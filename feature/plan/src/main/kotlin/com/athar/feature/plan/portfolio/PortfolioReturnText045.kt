@@ -4,7 +4,6 @@ import com.athar.core.domain.calc.portfolio.ReturnUndefinedReason
 import com.athar.feature.plan.R
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.DecimalFormatSymbols
 import com.athar.core.designsystem.display.AtharNumerals
 import java.text.NumberFormat
 import java.util.Locale
@@ -19,10 +18,11 @@ internal object PortfolioReturnText045 {
 
     /**
      * Renders an already-percent engine rate (109.47101751 means +109.47%) with at most
-     * two fraction digits, explicit sign, locale grouping, the locale's own digits and
-     * decimal separator, and the locale's own percent sign. Mirrors the exact-presentation
-     * rules of core design-system number formatting: BigDecimal in, deterministic
-     * HALF_UP rounding for display only, no Float/Double anywhere.
+     * two fraction digits, explicit sign, locale grouping, Latin digits and `.`/`,`
+     * separators (the app-wide numeral policy), and the percent sign chosen by language
+     * (Arabic ٪, otherwise %) — never whatever `DecimalFormatSymbols` infers from the tag.
+     * Mirrors the exact-presentation rules of core design-system number formatting:
+     * BigDecimal in, deterministic HALF_UP rounding for display only, no Float/Double anywhere.
      */
     fun formatPercent(ratePercent: BigDecimal, locale: Locale): String {
         val display = ratePercent.setScale(2, RoundingMode.HALF_UP)
@@ -33,7 +33,7 @@ internal object PortfolioReturnText045 {
         }
         val sign = if (ratePercent.signum() < 0) "-" else ""
         val number = formatter.format(display.abs())
-        val percent = DecimalFormatSymbols.getInstance(locale).percent
+        val percent = AtharNumerals.percentSign(locale)
         // Bidi isolates keep the signed number run readable inside Arabic sentences,
         // exactly like the shared money formatting.
         return "\u2066$sign$number$percent\u2069"

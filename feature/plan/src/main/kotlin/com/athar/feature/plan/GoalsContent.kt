@@ -2,6 +2,7 @@ package com.athar.feature.plan
 
 import com.athar.core.designsystem.component.image
 import kotlin.math.roundToInt
+import com.athar.core.designsystem.display.AtharNumerals
 import com.athar.core.designsystem.display.currentUiLocale
 import com.athar.core.designsystem.theme.solid
 import com.athar.core.designsystem.theme.container
@@ -197,7 +198,8 @@ private fun GoalCard(
     metrics: @Composable ColumnScope.() -> Unit,
 ) {
     val theme = AtharTheme
-    val percent = java.text.DecimalFormatSymbols.getInstance(currentUiLocale()).percent.toString()
+    // Percent sign by language (Arabic ٪, otherwise %) — never what DecimalFormatSymbols infers from the tag.
+    val percent = AtharNumerals.percentSign(currentUiLocale())
     val ringLabel = if (showProgress) "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}$percent" else ""
     Column(
         modifier = Modifier

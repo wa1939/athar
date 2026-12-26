@@ -10,7 +10,7 @@
 ## Rules
 
 - Money: currency code **before** the figure, Latin digits, LTR-isolated, tabular: `ر.س <bdi>44.00</bdi>` (Arabic) / `SAR 44.00` (English).
-- **Latin digits (0-9) in every language** — counts, dates, percentages, durations and money (product decision 2026-12-25). Arabic locales are pinned to `latn`, so percentages read `%` in both languages; currency symbols stay.
+- **Latin digits (0-9) in every language** — counts, dates, percentages, durations and money (product decision 2026-12-25). Arabic locales are pinned to `latn` for digits and separators; the percent sign follows the language — `٪` in Arabic, `%` in English — and currency symbols stay.
 - Row subtitles are one line, ≤ 42 characters. Paragraphs live behind ⓘ (existing `*_body` strings).
 - Destructive dialogs: title asks a question, body names what is lost, safe action first.
 

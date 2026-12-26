@@ -46,4 +46,12 @@ object AtharNumerals {
         val region = locale.country.takeIf { it.isNotEmpty() }?.let { "-$it" } ?: ""
         return Locale.forLanguageTag("ar$region-u-nu-latn")
     }
+
+    /**
+     * The percent sign, chosen by language only: Arabic renders ٪, every other language %.
+     * Never read it back from `DecimalFormatSymbols` — under the `latn` pin the JDK hands
+     * `ar-u-nu-latn` a Latin `%` but `ar-SA-u-nu-latn` the Arabic ٪, so the tag's region would
+     * silently decide the glyph.
+     */
+    fun percentSign(locale: Locale): String = if (locale.language == "ar") "\u066A" else "%"
 }

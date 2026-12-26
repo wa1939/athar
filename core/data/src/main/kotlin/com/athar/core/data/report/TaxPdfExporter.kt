@@ -78,14 +78,40 @@ internal class TaxPdfExporter @Inject constructor(
     }
 }
 
+/**
+ * Money copy for the tax PDF — the app-wide convention (`code\u00A0` + LTR-isolated figure), at the
+ * report's fixed two decimals. This module cannot depend on the Compose design-system
+ * ([com.athar.core.designsystem.display.MoneyTextFormat]), so it mirrors the numeral policy
+ * locally: an Arabic report is pinned to `ar-u-nu-latn` so the figure renders Latin digits with
+ * `.`/`,` separators instead of the CLDR `arab` digits a bare `Locale("ar")` produces.
+ */
+internal class TaxReportMoney private constructor(private val numberFormat: NumberFormat) {
+
+    fun format(amount: BigDecimal, currency: String): String =
+        currency + "\u00A0\u2066" + numberFormat.format(amount) + "\u2069"
+
+    companion object {
+        fun of(localeTag: String): TaxReportMoney {
+            val arabic = localeTag.lowercase().startsWith("ar")
+            val locale = if (arabic) Locale.forLanguageTag("ar-u-nu-latn") else Locale.ENGLISH
+            return TaxReportMoney(
+                NumberFormat.getNumberInstance(locale).apply {
+                    minimumFractionDigits = 2
+                    maximumFractionDigits = 2
+                },
+            )
+        }
+    }
+}
+
+/** Pure money copy for [taxReportMoney] callers and tests: `code\u00A0` + isolated two-decimal figure. */
+internal fun taxReportMoney(amount: BigDecimal, currency: String, localeTag: String): String =
+    TaxReportMoney.of(localeTag).format(amount, currency)
+
 private class TaxReportPdfRenderer(localeTag: String) {
     private val reportLocale = if (localeTag.lowercase().startsWith("ar")) TaxReportLocale.AR else TaxReportLocale.EN
-    private val javaLocale = if (reportLocale == TaxReportLocale.AR) Locale("ar") else Locale.ENGLISH
+    private val money = TaxReportMoney.of(localeTag)
     private val strings = TaxPdfStrings.forLocale(reportLocale)
-    private val numberFormat = NumberFormat.getNumberInstance(javaLocale).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    }
     private val isRtl = reportLocale == TaxReportLocale.AR
     private val document = PdfDocument()
     private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -257,7 +283,7 @@ private class TaxReportPdfRenderer(localeTag: String) {
     }
 
     private fun formatAmount(amount: BigDecimal, currency: String): String =
-        "${numberFormat.format(amount)} $currency"
+        money.format(amount, currency)
 
     private fun TxType.sortOrder(): Int =
         when (this) {
