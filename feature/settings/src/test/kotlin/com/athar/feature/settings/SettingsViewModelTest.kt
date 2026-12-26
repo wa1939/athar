@@ -505,6 +505,24 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `root switch row and categorization card share one catalog state - a toggle flips the single flow both read`() = runTest(mainDispatcher) {
+        val catalog = FakeMerchantCatalogRepository()
+        val viewModel = settingsViewModel(catalog = catalog)
+
+        // One StateFlow instance backs both surfaces (the Settings area shares this ViewModel).
+        assertThat(viewModel.merchantCatalog).isSameInstanceAs(catalog.state)
+        assertThat(viewModel.merchantCatalog.value.updatesEnabled).isFalse()
+
+        viewModel.setMerchantCatalogUpdates(true)
+        advanceUntilIdle()
+        assertThat(viewModel.merchantCatalog.value.updatesEnabled).isTrue()
+
+        viewModel.setMerchantCatalogUpdates(false)
+        advanceUntilIdle()
+        assertThat(viewModel.merchantCatalog.value.updatesEnabled).isFalse()
+    }
+
+    @Test
     fun `disable and reset reach the repository`() = runTest(mainDispatcher) {
         val catalog = FakeMerchantCatalogRepository()
         val viewModel = settingsViewModel(catalog = catalog)

@@ -189,7 +189,7 @@ fun SettingsScreen(
                 SettingsRow(AtharIcon.Tag, AtharTint.Rose, stringResource(R.string.settings_entry_categories_title), onClick = onOpenCategories),
                 SettingsRow(
                     AtharIcon.Store, AtharTint.Olive, stringResource(R.string.settings_merchant_catalog_title),
-                    subtitle = catalogSubtitle, onClick = { sheet = SettingsSheet.MerchantCatalog },
+                    subtitle = catalogSubtitle, switchState = merchantCatalog.updatesEnabled, onSwitch = viewModel::setMerchantCatalogUpdates,
                     onInfo = { info = catalogInfo },
                 ),
                 SettingsRow(AtharIcon.Sparkles, AtharTint.Plum, stringResource(R.string.settings_bulk_cat_title), onClick = onOpenCategorization),
@@ -311,16 +311,6 @@ fun SettingsScreen(
         )
         SettingsSheet.OwnAccounts -> OwnAccountsSheet(accounts = ownAccounts, onSave = viewModel::setOwnAccountNumbers, onDismiss = { sheet = null })
         SettingsSheet.Updates -> AtharSheet(onDismiss = { sheet = null }, title = stringResource(R.string.settings_updates_title)) { UpdatesCard() }
-        SettingsSheet.MerchantCatalog -> AtharSheet(onDismiss = { sheet = null }, title = stringResource(R.string.settings_merchant_catalog_title)) {
-            // The catalog's full surface (toggle · status · refresh · reset) lives here only — not duplicated
-            // on the pushed Categorization page.
-            MerchantCatalogCard(
-                state = merchantCatalog,
-                onToggleUpdates = viewModel::setMerchantCatalogUpdates,
-                onRefresh = viewModel::refreshMerchantCatalog,
-                onReset = viewModel::resetMerchantCatalog,
-            )
-        }
         SettingsSheet.Diagnostics -> AtharSheet(onDismiss = { sheet = null }, title = stringResource(R.string.settings_support_diagnostics_title)) {
             SupportDiagnosticsCard(status = diagnosticsStatus, onExport = { diagnosticsLauncher.launch("athar-support-diagnostics.json") }, onClear = viewModel::clearSupportDiagnosticsStatus)
         }

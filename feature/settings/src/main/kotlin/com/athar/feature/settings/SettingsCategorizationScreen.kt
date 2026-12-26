@@ -25,9 +25,10 @@ import com.athar.core.designsystem.component.AtharPageHeader
 import com.athar.core.designsystem.theme.AtharTheme
 
 /**
- * Categorization · pushed page — the bulk-categorize wizard only. The merchant catalog, community
- * rules and support diagnostics live on the Settings root (its Categorization / Support groups), so
- * they are not duplicated here; the root's ViewModel is shared (see AtharApp.settingsAreaViewModel).
+ * Categorization · pushed page — the bulk-categorize wizard plus the merchant catalog card, as the
+ * Aurum design has it. The root row's catalog switch and this card read and write one source: the
+ * Settings area shares the root's ViewModel (see AtharApp.settingsAreaViewModel). Community rules and
+ * support diagnostics stay on the root's Support group only, so they are not duplicated here.
  */
 @Composable
 fun SettingsCategorizationScreen(
@@ -38,6 +39,7 @@ fun SettingsCategorizationScreen(
     val theme = AtharTheme
     val context = LocalContext.current
     val bulkStatus by viewModel.bulkCategorizeStatus.collectAsStateWithLifecycle()
+    val merchantCatalog by viewModel.merchantCatalog.collectAsStateWithLifecycle()
     var bulkPromptCopied by remember { mutableStateOf(false) }
     val bulkPromptClipboardLabel = stringResource(R.string.settings_bulk_cat_prompt_clip_label)
 
@@ -75,6 +77,12 @@ fun SettingsCategorizationScreen(
                 onConfirmImport = viewModel::confirmBulkCategorizeImport,
                 onCancelPreview = viewModel::cancelBulkCategorizePreview,
                 onClear = viewModel::clearBulkCategorizeStatus,
+            )
+            MerchantCatalogCard(
+                state = merchantCatalog,
+                onToggleUpdates = viewModel::setMerchantCatalogUpdates,
+                onRefresh = viewModel::refreshMerchantCatalog,
+                onReset = viewModel::resetMerchantCatalog,
             )
         }
     }

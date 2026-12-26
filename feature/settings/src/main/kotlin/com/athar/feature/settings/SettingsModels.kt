@@ -16,7 +16,7 @@ import com.athar.core.designsystem.theme.AtharTint
 
 // Shared shape of the Aurum settings IA: rows, groups, sheets, small helpers.
 /** Bottom sheets the settings root can open. */
-internal enum class SettingsSheet { Language, Currency, Backup, OwnAccounts, Updates, MerchantCatalog, Diagnostics, ShareRules, About }
+internal enum class SettingsSheet { Language, Currency, Backup, OwnAccounts, Updates, Diagnostics, ShareRules, About }
 
 internal data class SettingsRow(
     val icon: AtharIcon,
