@@ -8,9 +8,7 @@
 
     <!-- Screen header / common actions -->
     <string name="settings_screen_overline">Settings</string>
-    <string name="settings_section_basics">Basics</string>
     <string name="settings_section_messages">Messages</string>
-    <string name="settings_section_backup">Backup and import</string>
     <string name="settings_section_categorization">Smart categorization</string>
     <string name="settings_section_data">Your data and rules</string>
     <string name="settings_section_support">Support</string>
@@ -475,4 +473,40 @@
     <string name="settings_merchant_catalog_status_unsupported">This build of Athar cannot download (no network capability).</string>
     <string name="settings_merchant_catalog_offline_note">A downloaded catalog stays usable offline even with updates disabled. Reset keeps your personal rules and history exactly as they are.</string>
 
+
+    <!-- Aurum redesign · settings IA (wave 1) -->
+    <string name="settings_section_preferences">Preferences</string>
+    <string name="settings_section_manage">Manage</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No results for "%1$s"</string>
+    <string name="settings_sms_title">SMS reading</string>
+    <string name="settings_sms_value_enabled">Enabled</string>
+    <string name="settings_sms_value_disabled">Disabled</string>
+    <string name="settings_messages_title">Messages</string>
+    <string name="settings_scanning_section">Scanning</string>
+    <string name="settings_recording_section">Recording</string>
+    <string name="settings_logs_section">Logs &amp; templates</string>
+    <string name="settings_note_messages">Bank SMS are read locally on your device. They never leave it.</string>
+    <string name="settings_note_data">Backups are encrypted with a passphrase you choose. They cannot be restored without it.</string>
+    <string name="settings_note_import">Athar previews every import first and changes nothing until you confirm.</string>
+    <string name="settings_import_export_title">Import &amp; export</string>
+    <string name="settings_import_export_value">Statements · TMOAP · CSV · PDF</string>
+    <string name="settings_import_section">Import</string>
+    <string name="settings_export_section">Export</string>
+    <string name="settings_own_accounts_count">%1$d numbers saved</string>
+    <string name="settings_updates_value">Via Obtainium</string>
+    <string name="settings_backup_encryption_note">AES-256-GCM encryption · the key never leaves your device</string>
+    <string name="settings_footer_local">All your data is stored locally on your device. No accounts, no servers, no tracking.</string>
+    <!-- Aurum subscriptions board (wave 2) -->
+    <string name="settings_subs_remaining">Left this month</string>
+    <string name="settings_subs_progress">%1$d of %2$d paid</string>
+    <string name="settings_subs_upcoming">Next up</string>
+    <string name="settings_subs_prev_month">Previous month</string>
+    <string name="settings_subs_next_month">Next month</string>
+    <string name="settings_subs_past_month">Past month — scheduled due dates only, without payment status.</string>
+    <string name="settings_subs_day_many">Several subscriptions on %2$s</string>
+    <string name="settings_subs_day_chooser_title">Subscriptions on this day</string>
+    <string-array name="settings_subs_weekdays">
+        <item>Sun</item><item>Mon</item><item>Tue</item><item>Wed</item><item>Thu</item><item>Fri</item><item>Sat</item>
+    </string-array>
 </resources>

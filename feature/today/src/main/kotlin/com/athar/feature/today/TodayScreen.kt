@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.designsystem.component.AtharEmptyState
-import com.athar.core.designsystem.component.AtharFab
 import com.athar.core.designsystem.component.AtharListRow
 import com.athar.core.designsystem.component.AtharNumber
 import com.athar.core.designsystem.component.AtharSwipeRow
@@ -36,6 +36,8 @@ fun TodayScreen(
     onOpenHistory: () -> Unit = {},
     onOpenRepeatedBacklog: () -> Unit = {},
     modifier: Modifier = Modifier,
+    addRequest: Int = 0,
+    onOpenRecurring: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -43,6 +45,13 @@ fun TodayScreen(
     val pendingSuggestionApply by viewModel.lastPendingSuggestionApply.collectAsStateWithLifecycle()
     var showAddSheet by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Transaction?>(null) }
+    // The dock “+” (Aurum) requests the add sheet from outside the screen. Each new request opens it
+    // once: the gate survives Today's re-creation (tab switch, History → back), so a request that was
+    // already handled never re-opens the sheet on return.
+    val addGate = rememberSaveable(saver = AddRequestGate.Saver) { AddRequestGate() }
+    LaunchedEffect(addRequest) {
+        if (addGate.accept(addRequest)) showAddSheet = true
+    }
 
     LaunchedEffect(backfill) {
         if (backfill != null) {
@@ -60,6 +69,7 @@ fun TodayScreen(
 
     TodayContent(
         state = state,
+        onOpenRecurring = onOpenRecurring,
         backfill = backfill,
         pendingSuggestionApply = pendingSuggestionApply,
         onClearBackfill = viewModel::clearBackfill,
@@ -120,6 +130,7 @@ internal fun TodayContent(
     pendingSuggestionApply: TodayViewModel.PendingSuggestionApplyEvent? = null,
     onClearBackfill: () -> Unit = {},
     onClearPendingSuggestionApply: () -> Unit = {},
+    onOpenRecurring: () -> Unit = {},
 ) {
     val theme = AtharTheme
     Column(
@@ -128,18 +139,17 @@ internal fun TodayContent(
             .background(theme.colors.parchment),
     ) {
         val rows = remember(state) { buildTodayRows(state) }
+        // Aurum: the canopy is fixed and reports the height it occupies less the card overlap, so
+        // the first row simply starts there and rides up over the gradient's bottom edge.
+        if (!state.isLoading) TodayCanopy(state)
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(theme.spacing.m),
+            contentPadding = PaddingValues(
+                start = theme.spacing.m, end = theme.spacing.m, top = theme.spacing.m,
+                bottom = theme.spacing.xl,
+            ),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
         ) {
-            if (state.isLoading) item(key = "today-loading") {
-                AtharText(
-                    text = stringResource(R.string.today_loading),
-                    style = theme.typography.body,
-                    color = theme.colors.muted,
-                )
-            }
             backfill?.let {
                 item(key = "toast-backfill") {
                     CategoryBackfillToast(
@@ -162,21 +172,12 @@ internal fun TodayContent(
                     row = row,
                     state = state,
                     onEvent = onEvent,
+                    onOpenRecurring = onOpenRecurring,
                     modifier = Modifier.animateItem(),
                 )
             }
         }
 
-        if (!state.isLoading) {
-            // A real footer, not an overlay: no History action or monetary row can sit behind Add.
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(horizontal = theme.spacing.l, vertical = theme.spacing.s),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                AtharFab(onClick = { onEvent(TodayEvent.AddManual) })
-            }
-        }
     }
 }
 
@@ -186,10 +187,17 @@ private fun TodayRowItem(
     state: TodayState,
     onEvent: (TodayEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRecurring: () -> Unit = {},
 ) {
     val theme = AtharTheme
     when (row) {
-        TodayRow.Header -> Header(state, onOpenHistory = { onEvent(TodayEvent.OpenHistory) })
+        TodayRow.Header -> Header(
+            state = state,
+            onOpenHistory = { onEvent(TodayEvent.OpenHistory) },
+            onAdd = { onEvent(TodayEvent.AddManual) },
+            onOpenRecurring = onOpenRecurring,
+            onReview = { state.pending.firstOrNull()?.let { onEvent(TodayEvent.OpenTransaction(it.id)) } },
+        )
 
         is TodayRow.PendingHeader -> PendingTrayHeader(
             pendingCount = row.pendingCount,

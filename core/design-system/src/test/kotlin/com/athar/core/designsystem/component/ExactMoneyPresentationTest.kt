@@ -12,7 +12,7 @@ class ExactMoneyPresentationTest {
     fun `large amount retains units and cents without float quantization`() {
         val text = MoneyTextFormat.format(BigDecimal("100000001.01"), "SAR", Locale.US)
         assertThat(text).contains("100,000,001.01")
-        assertThat(text).endsWith("\u2069\u00A0ر.س")
+        assertThat(text).startsWith("ر.س\u00A0")
     }
 
     @Test
@@ -25,20 +25,20 @@ class ExactMoneyPresentationTest {
     @Test
     fun `negative digits are isolated and currency remains the actual original currency`() {
         val text = MoneyTextFormat.format(BigDecimal("-39.50"), "USD", Locale.US)
-        assertThat(text).isEqualTo("\u2066-39.5\u2069\u00A0$")
+        assertThat(text).isEqualTo("$\u00A0\u2066-39.5\u2069")
     }
 
     @Test
     fun `Arabic locale determines digits independently of process default`() {
         val text = MoneyTextFormat.format(BigDecimal("0.125"), "KWD", Locale.forLanguageTag("ar-SA"))
-        assertThat(text).contains("٠٫١٢٥")
-        assertThat(text).endsWith("د.ك")
+        assertThat(text).contains("0.125")
+        assertThat(text).startsWith("د.ك\u00A0")
     }
 
     @Test
     fun `known zero is displayed as zero rather than missing`() {
         assertThat(MoneyTextFormat.format(BigDecimal("0.00"), "SAR", Locale.US))
-            .isEqualTo("\u20660\u2069\u00A0ر.س")
+            .isEqualTo("ر.س\u00A0\u20660\u2069")
     }
 
     @Test

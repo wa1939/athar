@@ -5,16 +5,21 @@ appId: com.athar.personal.debug
     clearState: false
 - waitForAnimationToEnd
 
-# Open Settings via the top-right "⋯" gear.
-- tapOn: "⋯"
+# Settings live behind the dock gear (Aurum, WM086) — the top-right "⋯" pill is gone.
+- tapOn: "الإعدادات"
 - waitForAnimationToEnd
-- assertVisible: "الإعدادات"
+- assertVisible: "عرض التاريخ الهجري"
 
-- tapOn: "عرض التاريخ الهجري"
-- waitForAnimationToEnd
-- assertVisible: "مفعّل"
+# The whole switch row toggles (≥ 48 dp target). Idempotent: only tap when it is off.
+- runFlow:
+    when:
+      visible: ".*افتراضيًا، الميلادي فقط.*"
+    commands:
+      - tapOn: "عرض التاريخ الهجري"
+      - waitForAnimationToEnd
+- assertVisible: ".*يظهر بجانب التاريخ الميلادي.*"
 
-# Back to Today.
+# Back to Today: the canopy caption carries the Hijri date.
 - back
 - waitForAnimationToEnd
-- assertVisible: "هـ"
+- assertVisible: ".*هـ.*"

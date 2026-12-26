@@ -25,7 +25,7 @@ class ChartExactMoneyLabelTest {
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("100000001.01"), "SAR", Locale.US))
             .isEqualTo(expected)
         assertThat(expected).contains("100,000,001.01")
-        assertThat(expected).endsWith("\u2069\u00A0ر.س")
+        assertThat(expected).startsWith("ر.س\u00A0")
     }
 
     @Test
@@ -33,7 +33,7 @@ class ChartExactMoneyLabelTest {
         val label = AtharMonthlyChartGeometry.amountLabel(bd("10.123"), "KWD", Locale.US)
         assertThat(label).isEqualTo(MoneyTextFormat.format(bd("10.123"), "KWD", Locale.US))
         assertThat(label).contains("10.123")
-        assertThat(label).endsWith("\u2069\u00A0د.ك")
+        assertThat(label).startsWith("د.ك\u00A0")
     }
 
     @Test
@@ -55,13 +55,13 @@ class ChartExactMoneyLabelTest {
     fun `negative sign is isolated and currency stays the original one`() {
         val label = AtharMonthlyChartGeometry.amountLabel(bd("-39.50"), "USD", Locale.US)
         assertThat(label).isEqualTo(MoneyTextFormat.format(bd("-39.50"), "USD", Locale.US))
-        assertThat(label).isEqualTo("\u2066-39.5\u2069\u00A0$")
+        assertThat(label).isEqualTo("$\u00A0\u2066-39.5\u2069")
     }
 
     @Test
     fun `known zero is shown as zero and negative scale collapses to grouped integers`() {
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("0.00"), "SAR", Locale.US))
-            .isEqualTo("\u20660\u2069\u00A0ر.س")
+            .isEqualTo("ر.س\u00A0\u20660\u2069")
         val thousands = AtharMonthlyChartGeometry.amountLabel(bd("1E+3"), "SAR", Locale.US)
         assertThat(thousands).isEqualTo(MoneyTextFormat.format(bd("1E+3"), "SAR", Locale.US))
         assertThat(thousands).contains("1,000")
@@ -72,8 +72,8 @@ class ChartExactMoneyLabelTest {
         val locale = Locale.forLanguageTag("ar-SA")
         val label = AtharMonthlyChartGeometry.amountLabel(bd("0.125"), "KWD", locale)
         assertThat(label).isEqualTo(MoneyTextFormat.format(bd("0.125"), "KWD", locale))
-        assertThat(label).contains("٠٫١٢٥")
-        assertThat(label).endsWith("د.ك")
+        assertThat(label).contains("0.125")
+        assertThat(label).startsWith("د.ك\u00A0")
     }
 
     // ---- barShareFraction (BigDecimal-exact drawn proportions) ----

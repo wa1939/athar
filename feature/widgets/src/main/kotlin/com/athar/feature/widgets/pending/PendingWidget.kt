@@ -35,6 +35,7 @@ import com.athar.core.domain.model.Transaction
 import com.athar.feature.widgets.WidgetLoad
 import com.athar.feature.widgets.WidgetRefreshSignal
 import com.athar.feature.widgets.loadWidgetState
+import com.athar.feature.widgets.widgetMoneyText
 import com.athar.feature.widgets.R
 import com.athar.feature.widgets.WidgetColors
 import com.athar.feature.widgets.WidgetDataLoader
@@ -94,7 +95,7 @@ class PendingWidget : GlanceAppWidget() {
                         )
                     } else {
                         s.head.forEach { tx ->
-                            PendingRow(context, strings, tx)
+                            PendingRow(context, strings, tx, s.localeTag)
                         }
                         if (s.totalCount > s.head.size) {
                             Spacer(modifier = GlanceModifier.height(4.dp))
@@ -114,7 +115,7 @@ class PendingWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun PendingRow(context: Context, strings: Context, tx: Transaction) {
+    private fun PendingRow(context: Context, strings: Context, tx: Transaction, localeTag: String) {
         Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Text(
@@ -128,7 +129,8 @@ class PendingWidget : GlanceAppWidget() {
                         .clickable(actionStartActivity(appLaunchComponent(context))),
                 )
                 Text(
-                    text = "${tx.amount.amount.toPlainString()} ${tx.amount.currency}",
+                    // Shared widget money copy: ISO code first, then the LTR-isolated Latin figure.
+                    text = widgetMoneyText(tx.amount, localeTag),
                     style = TextStyle(
                         color = ColorProvider(WidgetColors.Ember),
                         fontSize = 13.sp,

@@ -8,9 +8,7 @@
 
     <!-- Screen header / common actions -->
     <string name="settings_screen_overline">الإعدادات</string>
-    <string name="settings_section_basics">الأساسيات</string>
     <string name="settings_section_messages">الرسائل</string>
-    <string name="settings_section_backup">النسخ والاستيراد</string>
     <string name="settings_section_categorization">التصنيف الذكي</string>
     <string name="settings_section_data">بياناتك وقواعدك</string>
     <string name="settings_section_support">الدعم</string>
@@ -249,7 +247,7 @@
 
     <!-- Own accounts card -->
     <string name="settings_own_accounts_title">حساباتك الخاصة</string>
-    <string name="settings_own_accounts_body">اكتب آخر ٤ أرقام لكل حساب تملكه (مفصولة بفواصل، مثلاً: 0930, 4268). أي تحويل إلى أحد هذه الأرقام يُعتبر «تحويل داخلي · ادخار محتمل» بدلاً من مصروف.</string>
+    <string name="settings_own_accounts_body">اكتب آخر 4 أرقام لكل حساب تملكه (مفصولة بفواصل، مثلاً: 0930, 4268). أي تحويل إلى أحد هذه الأرقام يُعتبر «تحويل داخلي · ادخار محتمل» بدلاً من مصروف.</string>
     <string name="settings_own_accounts_field_label">أرقام حساباتك</string>
     <string name="settings_own_accounts_save">حفظ الحسابات</string>
     <string name="settings_own_accounts_saved" formatted="true">تم الحفظ · %1$d رقم محفوظ</string>
@@ -475,4 +473,40 @@
     <string name="settings_merchant_catalog_status_unsupported">هذا الإصدار من أثر لا يدعم التنزيل (بلا اتصال).</string>
     <string name="settings_merchant_catalog_offline_note">الكتالوج الذي حمّلته يبقى صالحًا للاستخدام دون اتصال حتى مع إيقاف التحديثات. إعادة الضبط تعيد قواعدك الشخصية وسجلّك كما هما.</string>
 
+
+    <!-- Aurum redesign · settings IA (wave 1) -->
+    <string name="settings_section_preferences">التفضيلات</string>
+    <string name="settings_section_manage">الإدارة</string>
+    <string name="settings_search_hint">ابحث في الإعدادات</string>
+    <string name="settings_search_empty">لا نتائج لـ «%1$s»</string>
+    <string name="settings_sms_title">قراءة الرسائل</string>
+    <string name="settings_sms_value_enabled">مفعّلة</string>
+    <string name="settings_sms_value_disabled">غير مفعّلة</string>
+    <string name="settings_messages_title">الرسائل</string>
+    <string name="settings_scanning_section">الفحص</string>
+    <string name="settings_recording_section">التسجيل</string>
+    <string name="settings_logs_section">السجلات والقوالب</string>
+    <string name="settings_note_messages">تُقرأ رسائل البنوك محليًا على جهازك ولا تغادره أبدًا.</string>
+    <string name="settings_note_data">النسخ الاحتياطية مشفّرة بكلمة مرور تختارها أنت، ولا يمكن استرجاعها بدونها.</string>
+    <string name="settings_note_import">يعرض أثر معاينة قبل أي استيراد، ولا يحدّث شيئًا إلا بعد تأكيدك.</string>
+    <string name="settings_import_export_title">الاستيراد والتصدير</string>
+    <string name="settings_import_export_value">كشوف · TMOAP · CSV · PDF</string>
+    <string name="settings_import_section">استيراد</string>
+    <string name="settings_export_section">تصدير</string>
+    <string name="settings_own_accounts_count">%1$d رقم محفوظ</string>
+    <string name="settings_updates_value">عبر Obtainium</string>
+    <string name="settings_backup_encryption_note">التشفير AES-256-GCM · المفتاح لا يغادر جهازك</string>
+    <string name="settings_footer_local">كل بياناتك محفوظة محليًا على جهازك. لا حسابات، لا خوادم، لا تتبع.</string>
+    <!-- Aurum subscriptions board (wave 2) -->
+    <string name="settings_subs_remaining">المتبقي هذا الشهر</string>
+    <string name="settings_subs_progress">%1$d من %2$d مدفوعة</string>
+    <string name="settings_subs_upcoming">القادمة</string>
+    <string name="settings_subs_prev_month">الشهر السابق</string>
+    <string name="settings_subs_next_month">الشهر التالي</string>
+    <string name="settings_subs_past_month">شهر سابق · تعرض الاستحقاقات المجدولة فقط دون حالة الدفع.</string>
+    <string name="settings_subs_day_many">عدة اشتراكات في %2$s</string>
+    <string name="settings_subs_day_chooser_title">اشتراكات هذا اليوم</string>
+    <string-array name="settings_subs_weekdays">
+        <item>أحد</item><item>اثنين</item><item>ثلاثاء</item><item>أربعاء</item><item>خميس</item><item>جمعة</item><item>سبت</item>
+    </string-array>
 </resources>

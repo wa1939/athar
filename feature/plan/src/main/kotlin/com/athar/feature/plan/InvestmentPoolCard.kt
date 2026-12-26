@@ -24,6 +24,7 @@ import com.athar.core.designsystem.display.currentUiLocale
 import com.athar.core.designsystem.theme.AtharTheme
 import com.athar.feature.plan.investments.PoolBreakdown
 import java.math.BigDecimal
+import com.athar.core.designsystem.display.AtharNumerals
 import java.text.NumberFormat
 
 @Composable
@@ -140,7 +141,7 @@ private fun InvestmentContributorRow(record: ContributorRow, onDelete: () -> Uni
         AtharText(stringResource(R.string.plan_investments_contribution_amount), style = theme.typography.caption, color = theme.colors.muted)
         AtharNumber(money = record.amount)
         if (record.hasComposition) {
-            val percent = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(record.sharePercent)
+            val percent = NumberFormat.getNumberInstance(AtharNumerals.latinDigitsLocale(locale)).apply { maximumFractionDigits = 1 }.format(record.sharePercent)
             AtharText(stringResource(R.string.plan_investments_currency_composition, record.amount.currency, percent), style = theme.typography.caption, color = theme.colors.muted)
         }
         record.netTotal?.let { total ->

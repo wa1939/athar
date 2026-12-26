@@ -1,5 +1,19 @@
 package com.athar.feature.plan
 
+import com.athar.core.designsystem.component.image
+import kotlin.math.roundToInt
+import com.athar.core.designsystem.display.AtharNumerals
+import com.athar.core.designsystem.display.currentUiLocale
+import com.athar.core.designsystem.theme.solid
+import com.athar.core.designsystem.theme.container
+import com.athar.core.designsystem.theme.AtharTint
+import com.athar.core.designsystem.component.AtharRingGauge
+import com.athar.core.designsystem.component.AtharIcon
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -103,6 +117,8 @@ private fun SavingsRateCard(
         target = stringResource(R.string.plan_goals_savings_target, state.savingsRateTargetPercent),
         progress = state.savingsRateProgress,
         progressColor = if (state.savingsRateProgress >= 1f) theme.colors.olive else theme.colors.ember,
+        icon = AtharIcon.Trends,
+        tint = AtharTint.Olive,
         showProgress = !state.isLoading,
         onClick = onClick,
     ) {
@@ -140,6 +156,8 @@ private fun EmergencyFundCard(
         target = stringResource(R.string.plan_goals_emergency_target, state.emergencyFundTargetMonths),
         progress = state.emergencyFundProgress,
         progressColor = if (state.emergencyFundProgress >= 1f) theme.colors.olive else theme.colors.ember,
+        icon = AtharIcon.Bank,
+        tint = AtharTint.Terra,
         showProgress = !state.isLoading && state.liquidityCertified,
         onClick = onClick,
     ) {
@@ -161,6 +179,11 @@ private fun EmergencyFundCard(
     }
 }
 
+/**
+ * Aurum goal card: a tinted, illustrated header (watermark icon + progress ring) over the
+ * target line, rail and metrics. Header reads title · headline · ring; the body keeps the
+ * exact money metrics untouched.
+ */
 @Composable
 private fun GoalCard(
     title: String,
@@ -168,26 +191,61 @@ private fun GoalCard(
     target: String,
     progress: Float,
     progressColor: androidx.compose.ui.graphics.Color,
+    icon: AtharIcon,
+    tint: AtharTint,
     showProgress: Boolean = true,
     onClick: () -> Unit,
     metrics: @Composable ColumnScope.() -> Unit,
 ) {
     val theme = AtharTheme
-    AtharCard(
+    // Percent sign by language (Arabic ٪, otherwise %) — never what DecimalFormatSymbols infers from the tag.
+    val percent = AtharNumerals.percentSign(currentUiLocale())
+    val ringLabel = if (showProgress) "${(progress.coerceIn(0f, 1f) * 100f).roundToInt()}$percent" else ""
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(theme.shapes.card)
+            .background(theme.colors.surface)
             .clickable(onClick = onClick),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-            AtharText(text = title, style = theme.typography.caption, color = theme.colors.muted)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(tint.container(theme.colors), theme.colors.surface),
+                        start = Offset.Zero,
+                        end = Offset(640f, 300f),
+                    ),
+                ),
+        ) {
+            Icon(
+                icon.image,
+                contentDescription = null,
+                tint = tint.solid(theme.colors).copy(alpha = 0.16f),
+                modifier = Modifier
+                    .size(104.dp)
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-22).dp, y = 14.dp),
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.padding(horizontal = theme.spacing.l, vertical = theme.spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(theme.spacing.m),
             ) {
-                AtharText(text = headline, style = theme.typography.headline, color = theme.colors.ink)
-                AtharText(text = target, style = theme.typography.caption, color = theme.colors.muted)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(theme.spacing.xs)) {
+                    AtharText(text = title, style = theme.typography.caption, color = theme.colors.muted)
+                    AtharText(text = headline, style = theme.typography.headline, color = theme.colors.ink)
+                }
+                // Withheld progress (no certified balance) shows an empty ring, never a full one.
+                AtharRingGauge(progress = if (showProgress) progress else 0f, label = ringLabel, color = progressColor, size = 64.dp, stroke = 7.dp)
             }
+        }
+        Column(
+            modifier = Modifier.padding(theme.spacing.m),
+            verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
+        ) {
+            AtharText(text = target, style = theme.typography.caption, color = theme.colors.muted)
             if (showProgress) {
                 ProgressRail(progress = progress, color = progressColor)
             }

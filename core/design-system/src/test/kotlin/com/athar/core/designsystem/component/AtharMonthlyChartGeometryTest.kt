@@ -183,27 +183,27 @@ class AtharMonthlyChartGeometryTest {
     fun `amount label uses the money currency symbol and keeps sign`() {
         // Exact shared presentation includes sign isolation and a nonbreaking currency gap.
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("1234.5"), "SAR", Locale.ENGLISH))
-            .isEqualTo("\u20661,234.5\u2069\u00A0ر.س")
+            .isEqualTo("ر.س\u00A0\u20661,234.5\u2069")
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("-500"), "SAR", Locale.ENGLISH))
-            .isEqualTo("\u2066-500\u2069\u00A0ر.س")
+            .isEqualTo("ر.س\u00A0\u2066-500\u2069")
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("10"), "USD", Locale.ENGLISH))
-            .isEqualTo("\u206610\u2069\u00A0$")
+            .isEqualTo("$\u00A0\u206610\u2069")
     }
 
     @Test
     fun `amount label preserves observed money precision for TalkBack`() {
         // KWD 3-decimal precision is never rounded away (the F1C max-2 label rounded 0.125 → 0.13).
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("0.125"), "KWD", Locale.ENGLISH))
-            .isEqualTo("\u20660.125\u2069\u00A0د.ك")
+            .isEqualTo("د.ك\u00A0\u20660.125\u2069")
         // Strip insignificant trailing zeros consistently with AtharNumber, not value digits.
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("12.500"), "KWD", Locale.ENGLISH))
-            .isEqualTo("\u206612.5\u2069\u00A0د.ك")
+            .isEqualTo("د.ك\u00A0\u206612.5\u2069")
         // JPY: grouping + symbol, no decimals invented.
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("1234567"), "JPY", Locale.ENGLISH))
-            .isEqualTo("\u20661,234,567\u2069\u00A0¥")
+            .isEqualTo("¥\u00A0\u20661,234,567\u2069")
         // Huge magnitude: plain grouped digits, no scientific notation.
         assertThat(AtharMonthlyChartGeometry.amountLabel(bd("1E+3"), "SAR", Locale.ENGLISH))
-            .isEqualTo("\u20661,000\u2069\u00A0ر.س")
+            .isEqualTo("ر.س\u00A0\u20661,000\u2069")
         // Arabic label keeps the symbol and full precision without exponent form.
         val ar = AtharMonthlyChartGeometry.amountLabel(bd("12.500"), "KWD", Locale("ar"))
         assertThat(ar).contains("د.ك")

@@ -13,4 +13,9 @@
     <string name="category_picker_search_label">بحث</string>
     <string name="category_picker_search_placeholder">اكتب للبحث في التصنيفات</string>
     <string name="amount_field_label">المبلغ</string>
+    <!-- Aurum redesign · design-system a11y -->
+    <string name="ds_about_this_setting">معلومات عن هذا الإعداد</string>
+    <string name="ds_close">إغلاق</string>
+    <string name="ds_back">رجوع</string>
+    <string name="ds_add_transaction">إضافة حركة</string>
 </resources>

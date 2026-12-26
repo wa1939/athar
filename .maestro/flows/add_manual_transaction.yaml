@@ -6,10 +6,11 @@ appId: com.athar.personal.debug
     clearState: false
 - waitForAnimationToEnd
 
-# Open the Add sheet via the FAB.
-- tapOn: "+"
+# Open the Add sheet via the dock "+" (its contentDescription is «إضافة حركة», the same string as
+# the sheet title — so the sheet's own assertion below must use a sheet-only element).
+- tapOn: "إضافة حركة"
 - waitForAnimationToEnd
-- assertVisible: "إضافة حركة"
+- assertVisible: "مصروف"   # the type segment exists only inside the Add sheet
 
 # Fill the form.
 - tapOn: "المبلغ"

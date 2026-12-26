@@ -1,5 +1,16 @@
 package com.athar.feature.today
 
+import com.athar.core.designsystem.theme.AtharTint
+import com.athar.core.designsystem.component.AtharIcon
+import com.athar.core.designsystem.component.splitBarLabels
+import com.athar.core.designsystem.component.AtharSplitBar
+import com.athar.core.designsystem.component.AtharQuickTile
+import com.athar.core.designsystem.component.AtharCanopy
+import com.athar.core.designsystem.display.MoneyTextFormat
+import java.time.format.DateTimeFormatter
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,26 +46,87 @@ import java.math.RoundingMode
  * allows, stacked full-width rows otherwise — so a large amount always stays on
  * one unbroken line instead of wrapping into unreadable fragments.
  */
+/**
+ * The Aurum canopy — fixed above the scrolling list: date (Gregorian + Hijri), the landmark
+ * figure in cream Thmanyah serif, its caption, today's month-net line, and the income/spend split.
+ */
 @Composable
-internal fun Header(state: TodayState, onOpenHistory: () -> Unit = {}) {
+internal fun TodayCanopy(state: TodayState, modifier: Modifier = Modifier) {
+    val theme = AtharTheme
+    val hijriOn = LocalHijriEnabled.current
+    val locale = currentUiLocale()
+    val now = remember(state.month) { java.time.LocalDate.now() }
+    val gregorian = remember(now, locale) {
+        AtharNumerals.toLatinDigits(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM yyyy", locale)))
+    }
+    val hijriMonths = stringArrayResource(R.array.today_hijri_months)
+    val hijri = if (!hijriOn) null else HijriDate.parts(now).let { parts ->
+        stringResource(R.string.today_canopy_hijri_date, parts.day, hijriMonths.getOrElse(parts.month - 1) { "" }, parts.year)
+    }
+    val (incomeLabel, expenseLabel) = splitBarLabels()
+    val income = state.totalIncome.amount.abs()
+    val expense = state.totalExpense.amount.abs()
+    val fraction = remember(income, expense) {
+        val total = income + expense
+        if (total.signum() == 0) 0f else income.divide(total, java.math.MathContext.DECIMAL32).toFloat()
+    }
+    AtharCanopy(modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+            AtharText(text = gregorian, style = theme.typography.overline, color = theme.colors.heroSub, modifier = Modifier.weight(1f))
+            if (hijri != null) AtharText(text = hijri, style = theme.typography.caption, color = theme.colors.heroSub)
+        }
+        Spacer(Modifier.height(theme.spacing.xs))
+        AtharNumber(money = todayLandmarkMoney(state), landmark = true, color = theme.colors.heroInk)
+        AtharText(text = landmarkCaption(state), style = theme.typography.caption, color = theme.colors.heroSub)
+        if (state.today.isNotEmpty()) MonthNetRow(state, onCanopy = true)
+        Spacer(Modifier.height(theme.spacing.s))
+        AtharSplitBar(
+            incomeFraction = fraction, empty = income.signum() == 0 && expense.signum() == 0,
+            incomeLabel = "$incomeLabel · ${formatOnCanopy(state.totalIncome)}",
+            expenseLabel = "$expenseLabel · ${formatOnCanopy(state.totalExpense)}",
+        )
+    }
+}
+
+/** Money for the canopy legend: exact, LTR-isolated, currency first — via the shared formatter. */
+@Composable
+private fun formatOnCanopy(money: Money): String = MoneyTextFormat.format(money.amount, money.currency, currentUiLocale())
+
+/**
+ * The scrolling part of the header (first list item under the canopy): three quick tiles,
+ * then the summary pills, savings-rate caption, position summary and the goals nudge.
+ */
+@Composable
+internal fun Header(
+    state: TodayState,
+    onOpenHistory: () -> Unit = {},
+    onAdd: () -> Unit = {},
+    onOpenRecurring: () -> Unit = {},
+    onReview: () -> Unit = {},
+) {
     val theme = AtharTheme
     Column(
         verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
         horizontalAlignment = Alignment.Start,
     ) {
-        AtharText(
-            text = stringResource(R.string.today_header_title),
-            style = theme.typography.overline,
-            color = theme.colors.muted,
-        )
-        AtharNumber(money = todayLandmarkMoney(state), landmark = true)
-        val landmarkCaption = landmarkCaption(state)
-        AtharText(
-            text = landmarkCaption,
-            style = theme.typography.caption,
-            color = theme.colors.muted,
-        )
-        if (state.today.isNotEmpty()) MonthNetRow(state)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+            AtharQuickTile(
+                icon = AtharIcon.Plus, title = stringResource(R.string.today_quick_add),
+                subtitle = stringResource(R.string.today_quick_add_sub), tint = AtharTint.Gold, onClick = onAdd,
+                modifier = Modifier.weight(1f),
+            )
+            AtharQuickTile(
+                icon = AtharIcon.Inbox, title = stringResource(R.string.today_quick_review),
+                subtitle = stringResource(R.string.today_quick_review_sub), tint = AtharTint.Terra,
+                badge = state.pending.size, enabled = state.pending.isNotEmpty(), onClick = onReview,
+                modifier = Modifier.weight(1f),
+            )
+            AtharQuickTile(
+                icon = AtharIcon.Refresh, title = stringResource(R.string.today_quick_subs),
+                subtitle = stringResource(R.string.today_quick_subs_sub), tint = AtharTint.Teal, onClick = onOpenRecurring,
+                modifier = Modifier.weight(1f),
+            )
+        }
         SummaryPills(
             totalIncome = state.totalIncome,
             totalExpense = state.totalExpense,
@@ -105,9 +178,11 @@ private fun landmarkCaption(state: TodayState): String {
 }
 
 @Composable
-private fun MonthNetRow(state: TodayState) {
+private fun MonthNetRow(state: TodayState, onCanopy: Boolean = false) {
     val theme = AtharTheme
     val gregorian = AtharNumerals.localize("${state.month.year}/${state.month.monthValue}", currentUiLocale())
+    val labelColor = if (onCanopy) theme.colors.heroSub else theme.colors.muted
+    val valueColor = if (onCanopy) theme.colors.heroInk else theme.colors.muted
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -116,9 +191,9 @@ private fun MonthNetRow(state: TodayState) {
         AtharText(
             text = stringResource(R.string.today_caption_net_flow_month, gregorian),
             style = theme.typography.caption,
-            color = theme.colors.muted,
+            color = labelColor,
         )
-        AtharNumber(money = state.netFlow, color = theme.colors.muted)
+        AtharNumber(money = state.netFlow, color = valueColor)
     }
 }
 

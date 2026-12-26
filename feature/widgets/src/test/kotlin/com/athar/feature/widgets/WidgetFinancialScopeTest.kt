@@ -48,7 +48,6 @@ class WidgetFinancialScopeTest {
     }
     @Test fun `large cented money retains full grouped exact value and literal currency`() {
         val text = widgetMoneyText(Money.of("100000001.01","SAR"),"en-US")
-        assertThat(text).contains("100,000,001.01")
-        assertThat(text).endsWith("SAR")
+        assertThat(text).isEqualTo("SAR\u00A0\u2066100,000,001.01\u2069")
     }
 }

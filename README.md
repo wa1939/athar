@@ -23,6 +23,7 @@
 <p align="center">
   <a href="#how-it-works">How it works</a> ·
   <a href="#features">Features</a> ·
+  <a href="#design">Design</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#building">Building</a> ·
   <a href="#roadmap">Roadmap</a> ·
@@ -48,6 +49,15 @@ Other tools force a trade-off:
 **Athar bridges that gap**, locally and quietly. Your data never leaves the device unless you export it yourself.
 
 ## Features
+
+### Unreleased · Aurum redesign (ذهب)
+
+- **Settings as grouped lists, not a card wall:** six groups of 60 dp rows — coloured icon tile · title · one-line value · ⓘ · switch or chevron — with search at the top, long explanations behind ⓘ, pickers in bottom sheets, and Messages / Import & export / Categorization as pushed pages. Spec: [`docs/specs/WM086-aurum-redesign.md`](docs/specs/WM086-aurum-redesign.md) · design: [`docs/design/aurum/DESIGN.md`](docs/design/aurum/DESIGN.md).
+- **Floating dock:** اليوم · النمط · **+** · الخطة | ⚙ — icons, a gold **+** that opens the add sheet from any tab, Settings on the gear. The top-right ⋯ pill and the footer FAB are gone.
+- **Today canopy:** an ember gradient behind the status bar carries the date (Gregorian + Hijri), the landmark figure in cream Thmanyah serif, today's net and an income/spend split bar; three quick tiles (Add · Review · Subscriptions) float over its edge.
+- **Subscriptions calendar:** Recurring rules now lead with a board — "left this month", "N of M paid", a ring-bound calendar with tilted monogram tiles (✓ when paid, a count badge when two land on one day) and "next up".
+- **Goal cards** get a tinted illustrated header with a progress ring (empty, never full, when coverage is withheld).
+- **Latin digits (0-9) in every language** — the Arabic-Indic captions of beta.26–27 are retired; dates, percentages, money and `%d` resource strings all render Latin (Arabic locales are pinned to the `latn` numbering system). **Currency code before the figure** everywhere: `ر.س 4,280` / `SAR 4,280`.
 
 ### beta.30 update
 
@@ -85,6 +95,7 @@ Other tools force a trade-off:
 - Android versionCode advances to 10; app updates continue through the existing GitHub/Obtainium channel. Financial data remains local. Community contributions remain explicit exports for review, not automatic uploads.
 
 #### Today (اليوم)
+- ✅ **Aurum canopy (unreleased)** — ember gradient behind the status bar: date (Gregorian + Hijri), the landmark in cream Thmanyah serif, today's net, and an income/spend split bar with legend; three quick tiles (Add · Review · Subscriptions) float over its edge
 - ✅ One landmark net-flow number with **count-up animation**
 - ✅ **Income + Expense pills** (olive / ember) — see your monthly inflow and outflow at a glance
 - ✅ **Savings-rate caption** (e.g., "معدّل الادخار · 18٪") — the TMOAP discipline, on the home screen
@@ -96,7 +107,7 @@ Other tools force a trade-off:
 - ✅ **Ember attention banner** when pending > 0 — "%d transactions awaiting review · Tap to review →" — impossible to miss above the net-flow number. Dust-color secondary banner appears below it when today had any auto-dismissed transactions, so parser false-negatives never go unnoticed.
 - ✅ **Fail-safe ingestion (beta.15):** SMS that parse as transactions are NEVER auto-dismissed; if the categorizer is uncertain, the transaction lands in PENDING for explicit user review. Money never silently disappears. See `docs/adr/ADR-008-ingestion-fail-safe.md` for rationale.
 - ✅ Auto-confirm transactions when category is already known (CategoryRule match); user fixes are recorded as new rules so the same merchant auto-confirms next time
-- ✅ FAB to add a manual transaction in seconds, with specific recent-merchant quick-add chips, quick phrase/voice fill, pasted receipt/OCR-text prefill, on-device receipt image OCR prefill, and multiple local encrypted receipt attachments that can be viewed/exported later from the edit sheet
+- ✅ **Add** from the dock **+** or the Add quick tile — a manual transaction in seconds, with specific recent-merchant quick-add chips, quick phrase/voice fill, pasted receipt/OCR-text prefill, on-device receipt image OCR prefill, and multiple local encrypted receipt attachments that can be viewed/exported later from the edit sheet
 
 #### Trends (النمط) — TMOAP-depth analysis
 - ✅ Period selector: **month · 3 months · year · period-vs-prior · custom range**
@@ -158,6 +169,7 @@ Other tools force a trade-off:
 - ✅ Source of every categorization is **explainable** (rule id, confidence)
 
 #### Settings + ops
+- ✅ **Grouped settings IA (Aurum, unreleased)** — search across every row, ⓘ sheets for the long explanations, language/currency/backup pickers in bottom sheets, heavy flows (Messages · Import & export · Categorization) as pushed pages; the subscriptions board leads Recurring rules
 - ✅ **Multi-currency display** — pick from 18 ISO-4217 codes (USD · EUR · GBP · AED · EGP · INR · PKR · TRY · SAR · KWD · QAR · BHD · OMR · JOD · CAD · AUD · CHF · JPY) with Arabic + English currency labels
 - ✅ **Per-account ingestion routing** — add SMS sender aliases or card/account tails to each account so new bank messages land on the right checking, savings, or credit-card account instead of the manual seed account
 - ✅ **AES-256-GCM encrypted backup** (Argon2-equivalent KDF, passphrase-protected)
@@ -194,9 +206,46 @@ Other tools force a trade-off:
 - ✅ **Recurring rules management** with auto-detected suggestions from repeated specific merchants only, safe account/category defaults from unanimous history, active-account selection for manual rules and suggestion confirmation, existing-rule account/category repair, manual "Run now", and WorkManager auto-run so due subscriptions land in Pending without visiting Settings
 - ✅ Categories management (rename, archive, reorder, custom adds)
 
+## Design
+
+**Aurum (ذهب)** is Athar's visual world: warm gold on parchment, Thmanyah type, and one idea per screen — a single serif landmark figure on money screens, grouped list rows wherever the user is configuring. The committed spec is [`docs/design/aurum/DESIGN.md`](docs/design/aurum/DESIGN.md) (tokens, components, do's and don'ts) with the Arabic/English copy deck in [`docs/design/aurum/COPY.md`](docs/design/aurum/COPY.md).
+
+| Token | Value | Used for |
+|---|---|---|
+| Ember | `#B8893C` (`#E2B463` dark) | fills, icons, the dock **+**, the hero gradient — never small text on white |
+| Gold ink | `#8C6224` | the text that stands in for ember (chips, active dock label) |
+| Hero ink / hero sub | `#FFF8EC` / `#2B2115` | the landmark figure / captions and legend on the ember canopy |
+| Ink · parchment · muted | `#17130D` · `#F6F1E8` · `#7D7262` | text · background · values and captions |
+| Olive · danger | `#5C6B3A` · `#9B2C2C` | income and positive deltas · destructive actions only |
+| Icon tiles | gold · olive · terra · plum · teal · slate · rose | one tile colour per settings group; saturated fills for calendar monograms |
+| Type | Thmanyah **Serif Display** 64 sp once per screen; **Sans** display 32 · title 22 · headline 17 · body 15 · caption 13 · overline 11 | the landmark figure · everything else |
+| Spacing | 4 · 8 · 16 · 20 · 24 · 32 · 48 · 64 | 4-pt grid, 20 dp screen gutter, 60 dp rows, ≥ 48 dp targets |
+| Shapes | tile 14 · card 22 · group 26 · sheet 30 · pill | calendar monogram tiles sit at −5° like stickers |
+
+Two rules cut across every screen: **Latin digits (0-9) in every language** (Arabic too), and the **currency code before the figure** (`ر.س 4,280` / `SAR 4,280`), figures LTR-isolated and tabular. Direction follows the app language; chevrons are auto-mirrored.
+
 ## Screenshots
 
-Captured from the `v0.1.0-beta.1` signed APK running on a Pixel 6 / Android 14 emulator.
+### Aurum redesign · unreleased
+
+Captured from the debug APK on a Pixel 6 / API 35 emulator, Arabic (`ar-SA`), light and dark.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/aurum/today_light.png" width="220"/><br/><sub>Today · canopy, split bar, quick tiles</sub></td>
+    <td align="center"><img src="docs/screenshots/aurum/today_dark.png" width="220"/><br/><sub>Today · dark</sub></td>
+    <td align="center"><img src="docs/screenshots/aurum/settings.png" width="220"/><br/><sub>Settings · grouped lists</sub></td>
+    <td align="center"><img src="docs/screenshots/aurum/subscriptions.png" width="220"/><br/><sub>Subscriptions · ring calendar</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/aurum/goals.png" width="220"/><br/><sub>Plan · goal cards</sub></td>
+    <td align="center"><img src="docs/screenshots/aurum/goals_dark.png" width="220"/><br/><sub>Plan · goal cards · dark</sub></td>
+  </tr>
+</table>
+
+### v0.1.0-beta.1 captures
+
+Captured from the `v0.1.0-beta.1` signed APK running on a Pixel 6 / Android 14 emulator (pre-redesign).
 
 <table>
   <tr>
@@ -237,7 +286,7 @@ Captured from the `v0.1.0-beta.1` signed APK running on a Pixel 6 / Android 14 e
 │                 │                                                   │
 │        ┌────────┼────────┬──────────┐                              │
 │        ▼        ▼        ▼          ▼                              │
-│      Today    Trends   Plan       Settings                          │
+│      Today    Trends    (+)       Plan      Settings (gear)         │
 └────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -74,424 +74,6 @@ import java.time.YearMonth
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(
-    onOpenCategories: () -> Unit = {},
-    onOpenSmsAudit: () -> Unit = {},
-    onOpenActivityLog: () -> Unit = {},
-    onOpenUserTemplates: () -> Unit = {},
-    onOpenRecurringRules: () -> Unit = {},
-    onOpenAccounts: () -> Unit = {},
-    onOpenHistory: () -> Unit = {},
-    onApplyLocale: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = hiltViewModel(),
-) {
-    val theme = AtharTheme
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var smsGranted by remember { mutableStateOf(hasSmsPermissions(context)) }
-    val status by viewModel.status.collectAsStateWithLifecycle()
-    val backfill by viewModel.backfillProgress.collectAsStateWithLifecycle()
-    val pendingCount by viewModel.pendingCount.collectAsStateWithLifecycle()
-    var showRescanConfirm by remember { mutableStateOf(false) }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                smsGranted = hasSmsPermissions(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val smsLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { results ->
-        smsGranted = results.values.all { it }
-    }
-
-    var pendingExportUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    val csvStatus by viewModel.csvStatus.collectAsStateWithLifecycle()
-    val hijriEnabled by viewModel.hijriEnabled.collectAsStateWithLifecycle()
-    val rescanStatus by viewModel.rescanStatus.collectAsStateWithLifecycle()
-    val recoverStatus by viewModel.recoverStatus.collectAsStateWithLifecycle()
-    val merchantCatalogState by viewModel.merchantCatalog.collectAsStateWithLifecycle()
-    val ownAccounts by viewModel.ownAccountNumbers.collectAsStateWithLifecycle()
-    val displayCurrency by viewModel.displayCurrency.collectAsStateWithLifecycle()
-    val appLocale by viewModel.appLocale.collectAsStateWithLifecycle()
-    val statementImportAccounts by viewModel.statementImportAccounts.collectAsStateWithLifecycle()
-    val selectedStatementImportAccountId by viewModel.selectedStatementImportAccountId.collectAsStateWithLifecycle()
-    val budgetTargetStatus by viewModel.budgetTargetStatus.collectAsStateWithLifecycle()
-    val wishlistImportStatus by viewModel.wishlistImportStatus.collectAsStateWithLifecycle()
-    val investmentImportStatus by viewModel.investmentImportStatus.collectAsStateWithLifecycle()
-    val recordingEnabled by viewModel.recordingEnabled.collectAsStateWithLifecycle()
-    val recordingWriteFailed by viewModel.recordingWriteFailed.collectAsStateWithLifecycle()
-
-    val exportLauncher = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) pendingExportUri = uri
-    }
-    val importLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) pendingImportUri = uri
-    }
-    val csvLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) viewModel.previewCsvImport(context.contentResolver, uri)
-    }
-    val budgetTargetLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) viewModel.previewBudgetTargetsImport(context.contentResolver, uri)
-    }
-    val wishlistImportLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) viewModel.previewWishlistImport(context.contentResolver, uri)
-    }
-    val investmentImportLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) viewModel.previewInvestmentImport(context.contentResolver, uri)
-    }
-    val csvExportLauncher = rememberLauncherForActivityResult(CreateDocument("text/csv")) { uri ->
-        if (uri != null) viewModel.exportCsv(context.contentResolver, uri)
-    }
-    val bulkExportLauncher = rememberLauncherForActivityResult(CreateDocument("text/csv")) { uri ->
-        if (uri != null) {
-            viewModel.exportUncategorized(
-                context.contentResolver,
-                uri,
-                MerchantBulkExportMode.FULL_CONTEXT,
-            )
-        }
-    }
-    val bulkPrivateExportLauncher = rememberLauncherForActivityResult(CreateDocument("text/csv")) { uri ->
-        if (uri != null) {
-            viewModel.exportUncategorized(
-                context.contentResolver,
-                uri,
-                MerchantBulkExportMode.NO_RAW_BODY,
-            )
-        }
-    }
-    val bulkImportLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) viewModel.previewCategorizations(context.contentResolver, uri)
-    }
-    val bulkStatus by viewModel.bulkCategorizeStatus.collectAsStateWithLifecycle()
-    var bulkPromptCopied by remember { mutableStateOf(false) }
-    val bulkPromptClipboardLabel = stringResource(R.string.settings_bulk_cat_prompt_clip_label)
-    val communityShareLauncher = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
-        if (uri != null) viewModel.exportLearnedRules(context.contentResolver, uri)
-    }
-    val communityShareStatus by viewModel.communityShareStatus.collectAsStateWithLifecycle()
-    var taxYear by remember { mutableStateOf(java.time.Year.now().value) }
-    val taxStatus by viewModel.taxExportStatus.collectAsStateWithLifecycle()
-    val taxExportLauncher = rememberLauncherForActivityResult(CreateDocument("application/pdf")) { uri ->
-        if (uri != null) viewModel.exportTaxReport(context.contentResolver, uri, taxYear)
-    }
-    val supportDiagnosticsLauncher = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
-        if (uri != null) viewModel.exportSupportDiagnostics(context.contentResolver, uri)
-    }
-    val supportDiagnosticsStatus by viewModel.supportDiagnosticsStatus.collectAsStateWithLifecycle()
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(theme.colors.parchment),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(theme.spacing.m),
-            verticalArrangement = Arrangement.spacedBy(theme.spacing.l),
-        ) {
-            AtharText(text = stringResource(R.string.settings_screen_overline), style = theme.typography.overline, color = theme.colors.muted)
-
-            // WM085: grouped sections — scanable, not a 29-card wall.
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_basics))
-
-            LanguageCard(
-                currentTag = appLocale,
-                onSelect = { tag ->
-                    viewModel.setAppLocale(tag)
-                    onApplyLocale(tag)
-                },
-            )
-
-            DisplayCurrencyCard(
-                currentCode = displayCurrency,
-                onSelect = viewModel::setDisplayCurrency,
-            )
-
-            HijriToggleCard(
-                enabled = hijriEnabled,
-                onToggle = viewModel::setHijriEnabled,
-            )
-
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_messages))
-
-            SmsPermissionCard(
-                granted = smsGranted,
-                onGrant = { smsLauncher.launch(SMS_PERMISSIONS) },
-            )
-
-            if (smsGranted) {
-                BackfillCard(
-                    progress = backfill,
-                    onRescan = viewModel::runBackfill,
-                )
-            }
-
-            RescanAndCleanCard(
-                status = rescanStatus,
-                pendingCount = pendingCount,
-                onRequestRescan = { showRescanConfirm = true },
-                onClearStatus = viewModel::clearRescanStatus,
-            )
-
-            RecoverDismissedCard(
-                status = recoverStatus,
-                onRecover = viewModel::recoverDismissed,
-                onClearStatus = viewModel::clearRecoverStatus,
-            )
-
-            RecordingToggleCard(
-                enabled = recordingEnabled,
-                failed = recordingWriteFailed,
-                onToggle = viewModel::setRecordingEnabled,
-            )
-
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_backup))
-
-            BackupCard(
-                status = status,
-                onExport = { exportLauncher.launch(DEFAULT_BACKUP_NAME) },
-                onImport = { importLauncher.launch(arrayOf("application/octet-stream", "*/*")) },
-                onClearStatus = viewModel::clearStatus,
-            )
-
-            CsvImportCard(
-                status = csvStatus,
-                accounts = statementImportAccounts,
-                selectedAccountId = selectedStatementImportAccountId,
-                onSelectAccount = viewModel::setStatementImportAccount,
-                onImport = {
-                    csvLauncher.launch(
-                        arrayOf(
-                            "text/csv",
-                            "text/comma-separated-values",
-                            "text/tab-separated-values",
-                            "text/plain",
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            "application/vnd.ms-excel",
-                            "application/x-ofx",
-                            "application/vnd.intu.qfx",
-                            "application/x-mt940",
-                            "application/octet-stream",
-                            "*/*",
-                        ),
-                    )
-                },
-                onColumnMappingChange = viewModel::setCsvColumnMapping,
-                onPreviewMappedImport = viewModel::previewCsvImportWithMapping,
-                onRowIncludedChange = viewModel::setCsvImportRowIncluded,
-                onRowEditChange = viewModel::setCsvImportRowEdit,
-                onConfirmImport = viewModel::confirmCsvImport,
-                onCancelPreview = viewModel::cancelCsvImportPreview,
-                onExport = { csvExportLauncher.launch("athar-transactions.csv") },
-                onClear = viewModel::clearCsvStatus,
-            )
-
-            BudgetTargetImportCard(
-                status = budgetTargetStatus,
-                onImport = {
-                    budgetTargetLauncher.launch(
-                        arrayOf(
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            "application/vnd.ms-excel",
-                            "application/octet-stream",
-                            "*/*",
-                        ),
-                    )
-                },
-                onConfirmImport = viewModel::confirmBudgetTargetsImport,
-                onCancelPreview = viewModel::cancelBudgetTargetsImportPreview,
-                onClear = viewModel::clearBudgetTargetStatus,
-            )
-
-            WishlistImportCard(
-                status = wishlistImportStatus,
-                onImport = {
-                    wishlistImportLauncher.launch(
-                        arrayOf(
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            "application/vnd.ms-excel",
-                            "application/octet-stream",
-                            "*/*",
-                        ),
-                    )
-                },
-                onConfirmImport = viewModel::confirmWishlistImport,
-                onCancelPreview = viewModel::cancelWishlistImportPreview,
-                onClear = viewModel::clearWishlistImportStatus,
-            )
-
-            InvestmentImportCard(
-                status = investmentImportStatus,
-                onImport = {
-                    investmentImportLauncher.launch(
-                        arrayOf(
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            "application/vnd.ms-excel",
-                            "application/octet-stream",
-                            "*/*",
-                        ),
-                    )
-                },
-                onConfirmImport = viewModel::confirmInvestmentImport,
-                onCancelPreview = viewModel::cancelInvestmentImportPreview,
-                onClear = viewModel::clearInvestmentImportStatus,
-            )
-
-            TaxExportCard(
-                year = taxYear,
-                status = taxStatus,
-                onYearChange = { year -> taxYear = year.coerceIn(2000, 2100) },
-                onExport = { taxExportLauncher.launch("athar-tax-$taxYear.pdf") },
-                onClear = viewModel::clearTaxExportStatus,
-            )
-
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_categorization))
-
-            BulkCategorizeCard(
-                status = bulkStatus,
-                promptCopied = bulkPromptCopied,
-                onCopyPrompt = {
-                    val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-                    if (clip != null) {
-                        clip.setPrimaryClip(
-                            android.content.ClipData.newPlainText(
-                                bulkPromptClipboardLabel,
-                                merchantBulkAiPrompt,
-                            ),
-                        )
-                        bulkPromptCopied = true
-                    }
-                },
-                onExport = { bulkExportLauncher.launch("athar-uncategorized.csv") },
-                onExportPrivate = { bulkPrivateExportLauncher.launch("athar-uncategorized-private.csv") },
-                onImport = { bulkImportLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "*/*")) },
-                onConfirmImport = viewModel::confirmBulkCategorizeImport,
-                onCancelPreview = viewModel::cancelBulkCategorizePreview,
-                onClear = viewModel::clearBulkCategorizeStatus,
-            )
-
-            CommunityRulesShareCard(
-                status = communityShareStatus,
-                onExport = { communityShareLauncher.launch("athar-shared-rules.json") },
-                onOpenIssue = {
-                    val rows = (communityShareStatus as? CommunityShareStatus.Exported)?.rows ?: 0
-                    val url = buildGitHubIssueUrl(rows)
-                    try {
-                        context.startActivity(
-                            android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(url),
-                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    } catch (e: Exception) {
-                        // Fall back to clipboard
-                        val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-                        clip?.setPrimaryClip(android.content.ClipData.newPlainText("Athar GitHub URL", url))
-                    }
-                },
-                onClear = viewModel::clearCommunityShareStatus,
-            )
-
-            MerchantCatalogCard(
-                state = merchantCatalogState,
-                onToggleUpdates = viewModel::setMerchantCatalogUpdates,
-                onRefresh = viewModel::refreshMerchantCatalog,
-                onReset = viewModel::resetMerchantCatalog,
-            )
-
-            SupportDiagnosticsCard(
-                status = supportDiagnosticsStatus,
-                onExport = { supportDiagnosticsLauncher.launch("athar-support-diagnostics.json") },
-                onClear = viewModel::clearSupportDiagnosticsStatus,
-            )
-
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_data))
-
-            OwnAccountsCard(
-                accounts = ownAccounts,
-                onSave = viewModel::setOwnAccountNumbers,
-            )
-
-            HistoryEntryCard(onOpen = onOpenHistory)
-
-            AccountsEntryCard(onOpen = onOpenAccounts)
-
-            RecurringRulesEntryCard(onOpen = onOpenRecurringRules)
-
-            SmsAuditEntryCard(onOpen = onOpenSmsAudit)
-
-            UserTemplatesEntryCard(onOpen = onOpenUserTemplates)
-
-            ActivityLogEntryCard(onOpen = onOpenActivityLog)
-
-            CategoriesEntryCard(onOpen = onOpenCategories)
-
-            SettingsSectionHeader(text = stringResource(R.string.settings_section_support))
-
-            UpdatesCard()
-
-            AboutCard()
-        }
-    }
-
-    pendingExportUri?.let { uri ->
-        PassphrasePrompt(
-            title = stringResource(R.string.settings_backup_passphrase_export_title),
-            description = stringResource(R.string.settings_backup_passphrase_export_body),
-            confirmLabel = stringResource(R.string.settings_backup_passphrase_export_confirm),
-            onConfirm = { pass ->
-                viewModel.export(context.contentResolver, uri, pass)
-                pendingExportUri = null
-            },
-            onDismiss = { pendingExportUri = null },
-        )
-    }
-
-    pendingImportUri?.let { uri ->
-        PassphrasePrompt(
-            title = stringResource(R.string.settings_backup_passphrase_import_title),
-            description = stringResource(R.string.settings_backup_passphrase_import_body),
-            confirmLabel = stringResource(R.string.settings_backup_passphrase_import_confirm),
-            onConfirm = { pass ->
-                viewModel.import(context.contentResolver, uri, pass)
-                pendingImportUri = null
-            },
-            onDismiss = { pendingImportUri = null },
-        )
-    }
-
-    if (showRescanConfirm) {
-        RescanConfirmDialog(
-            pendingCount = pendingCount,
-            onConfirm = {
-                showRescanConfirm = false
-                viewModel.rescanAndClean()
-            },
-            onDismiss = { showRescanConfirm = false },
-        )
-    }
-}
-
-@Composable
-private fun SettingsSectionHeader(text: String) {
-    AtharText(
-        text = text,
-        style = AtharTheme.typography.overline,
-        color = AtharTheme.colors.muted,
-        modifier = Modifier.padding(top = AtharTheme.spacing.s, bottom = AtharTheme.spacing.xs),
-    )
-}
-
-@Composable
 private fun SmsPermissionCard(
     granted: Boolean,
     onGrant: () -> Unit,
@@ -639,7 +221,7 @@ private fun RecordingToggleCard(
 }
 
 @Composable
-private fun CommunityRulesShareCard(
+internal fun CommunityRulesShareCard(
     status: CommunityShareStatus,
     onExport: () -> Unit,
     onOpenIssue: () -> Unit,
@@ -716,7 +298,7 @@ private fun CommunityRulesShareCard(
 }
 
 @Composable
-private fun SupportDiagnosticsCard(
+internal fun SupportDiagnosticsCard(
     status: SupportDiagnosticsStatus,
     onExport: () -> Unit,
     onClear: () -> Unit,
@@ -778,7 +360,7 @@ private fun SupportDiagnosticsCard(
  * template name and a body describing the submission. The user attaches the JSON
  * file manually since GitHub doesn't accept file attachments via URL params.
  */
-private fun buildGitHubIssueUrl(ruleCount: Int): String {
+internal fun buildGitHubIssueUrl(ruleCount: Int): String {
     val title = java.net.URLEncoder.encode(
         "Community rules · $ruleCount rules from Athar export",
         "UTF-8",
@@ -799,7 +381,7 @@ private fun buildGitHubIssueUrl(ruleCount: Int): String {
 }
 
 @Composable
-private fun BulkCategorizeCard(
+internal fun BulkCategorizeCard(
     status: BulkCategorizeStatus,
     promptCopied: Boolean,
     onCopyPrompt: () -> Unit,
@@ -989,7 +571,7 @@ private fun BulkCategorizeSkipDetails(summary: MerchantBulkImportSkipSummary) {
 }
 
 @Composable
-private fun CsvImportCard(
+internal fun CsvImportCard(
     status: CsvStatus,
     accounts: List<Account>,
     selectedAccountId: String,
@@ -1145,7 +727,7 @@ private fun CsvImportCard(
 }
 
 @Composable
-private fun BudgetTargetImportCard(
+internal fun BudgetTargetImportCard(
     status: BudgetTargetStatus,
     onImport: () -> Unit,
     onConfirmImport: () -> Unit,
@@ -1283,7 +865,7 @@ private fun CategoryKind.budgetTargetLabel(): String = when (this) {
 }
 
 @Composable
-private fun WishlistImportCard(
+internal fun WishlistImportCard(
     status: WishlistImportStatus,
     onImport: () -> Unit,
     onConfirmImport: () -> Unit,
@@ -1428,7 +1010,7 @@ private fun YearMonth.formatWishlistMonth(): String =
     "$year/${monthValue.toString().padStart(2, '0')}"
 
 @Composable
-private fun InvestmentImportCard(
+internal fun InvestmentImportCard(
     status: InvestmentImportStatus,
     onImport: () -> Unit,
     onConfirmImport: () -> Unit,
@@ -2114,7 +1696,7 @@ private fun TxType.label(expenseLabel: String, incomeLabel: String, transferLabe
 }
 
 @Composable
-private fun TaxExportCard(
+internal fun TaxExportCard(
     year: Int,
     status: TaxExportStatus,
     onYearChange: (Int) -> Unit,
@@ -2250,7 +1832,7 @@ private fun SmsAuditEntryCard(onOpen: () -> Unit) {
  * we catch the ActivityNotFound and open the Obtainium install page instead.
  */
 @Composable
-private fun UpdatesCard() {
+internal fun UpdatesCard() {
     val theme = AtharTheme
     val context = LocalContext.current
     val obtainiumMissing = stringResource(R.string.settings_updates_obtainium_missing)
@@ -2547,7 +2129,7 @@ private fun RescanAndCleanCard(
 }
 
 @Composable
-private fun RescanConfirmDialog(
+internal fun RescanConfirmDialog(
     pendingCount: Int,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -2894,7 +2476,7 @@ private fun BackupCard(
 }
 
 @Composable
-private fun PassphrasePrompt(
+internal fun PassphrasePrompt(
     title: String,
     description: String,
     confirmLabel: String,
@@ -2934,7 +2516,7 @@ private fun PassphrasePrompt(
 }
 
 @Composable
-private fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val theme = AtharTheme
     Box(
         modifier = modifier
@@ -2950,7 +2532,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier 
 }
 
 @Composable
-private fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val theme = AtharTheme
     Box(
         modifier = modifier
@@ -2965,13 +2547,13 @@ private fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifie
     }
 }
 
-private val SMS_PERMISSIONS = arrayOf(
+internal val SMS_PERMISSIONS = arrayOf(
     Manifest.permission.RECEIVE_SMS,
     Manifest.permission.READ_SMS,
 )
 
-private const val DEFAULT_BACKUP_NAME = "athar-backup.athar"
+internal const val DEFAULT_BACKUP_NAME = "athar-backup.athar"
 
-private fun hasSmsPermissions(context: Context): Boolean = SMS_PERMISSIONS.all {
+internal fun hasSmsPermissions(context: Context): Boolean = SMS_PERMISSIONS.all {
     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
 }

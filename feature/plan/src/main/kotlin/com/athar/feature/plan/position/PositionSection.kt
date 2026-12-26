@@ -20,12 +20,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.designsystem.component.AtharCard
 import com.athar.core.designsystem.component.AtharText
+import com.athar.core.designsystem.display.MoneyTextFormat
+import com.athar.core.designsystem.display.currentUiLocale
 import com.athar.core.designsystem.theme.AtharTheme
 import com.athar.feature.plan.InvestmentDeleteConfirm
 import com.athar.feature.plan.R
 import com.athar.feature.plan.portfolio.PortfolioTextAction
 import kotlinx.collections.immutable.persistentListOf
 import java.math.BigDecimal
+import java.util.Locale
 
 /**
  * The quiet dated-position surface hosted inside InvestmentsContent: saved
@@ -161,9 +164,13 @@ private fun PositionAmount(label: String, amount: BigDecimal, currency: String) 
         AtharText(label, modifier = Modifier.weight(1f), style = theme.typography.caption, color = theme.colors.muted)
         val money = runCatching { Money.of(amount, currency) }.getOrNull()
         if (money != null) AtharNumber(money = money)
-        else AtharText(amount.toPlainString() + " " + currency, style = theme.typography.body)
+        else AtharText(positionMoneyFallback(amount, currency, currentUiLocale()), style = theme.typography.body)
     }
 }
+
+/** Fallback when [Money.of] rejects a stored amount: still code first, then the isolated Latin figure. */
+internal fun positionMoneyFallback(amount: BigDecimal, currency: String, locale: Locale): String =
+    currency + "\u00A0" + MoneyTextFormat.number(amount, locale)
 
 @Composable
 private fun PositionEditor(editor: PositionEditorUi, busy: Boolean, onEvent: (PositionEvent) -> Unit) {

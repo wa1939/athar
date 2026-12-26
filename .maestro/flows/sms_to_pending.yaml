@@ -1,19 +1,19 @@
 # S-22: Receive an Al Rajhi SMS → see it in the pending tray → swipe to confirm.
-# Requires: emulator with telephony, app installed with RECEIVE_SMS granted.
-# Helper: `adb emu sms send AlRajhiBank "Purchase SAR 200.00\nCard 1234\nAt STARBUCKS 1234"`
+# PRECONDITION — this flow is NOT self-contained: Maestro cannot inject an SMS, so run this from
+# the host right before the flow (emulator console, telephony image):
+#   adb shell pm grant com.athar.personal.debug android.permission.RECEIVE_SMS
+#   adb emu sms send AlRajhiBank "Purchase SAR 200.00\nCard 1234\nAt STARBUCKS 1234"
+# Requires: app installed with RECEIVE_SMS granted; the SMS above already in the inbox.
 appId: com.athar.personal.debug
 ---
 - launchApp:
     clearState: false
 - waitForAnimationToEnd
 
-# Send the test SMS via the emulator console.
-- runScript: |
-    output.adb = exec("adb emu sms send AlRajhiBank \"Purchase SAR 200.00\\nCard 1234\\nAt STARBUCKS 1234\"")
-
 # Pending tray should appear with the parsed transaction.
-- assertVisible:
-    text: "بانتظار التأكيد"
+- extendedWaitUntil:
+    visible:
+      text: "بانتظار التأكيد"
     timeout: 10000
 - assertVisible: "STARBUCKS"
 

@@ -55,6 +55,8 @@ class StartupPreferencesReadinessTest {
             val prefs = mockk<UserPreferencesRepository>()
             every { prefs.hijriEnabled() } returns hijri
             every { prefs.displayCurrency() } returns currency
+            // AppPrefsViewModel has also collected appLocale() since beta.30 (UI direction follows app language).
+            every { prefs.appLocale() } returns MutableSharedFlow<String>(replay = 1)
             val viewModel = AppPrefsViewModel(prefs)
             store.put("display", viewModel)
 
