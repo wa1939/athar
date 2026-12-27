@@ -14,6 +14,17 @@ import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 
 class HistoryFilterTest {
+    @Test
+    fun `matches separate words across merchant notes currency date and exact amount`() {
+        val row = tx("a", IngestSource.MANUAL, merchant = "Corner Shop").copy(notes = "Lunch")
+        fun matches(q: String) = filterHistoryTransactions(
+            listOf(row), q, HistoryStatusFilter.ALL, HistoryTypeFilter.ALL,
+            HistorySourceFilter.ALL, HistoryCategoryFilter.ALL,
+        )
+        assertThat(matches("  lunch   SHOP  ١٠٫٠٠ SAR 2026-06-13 ")).containsExactly(row)
+        assertThat(matches("shop 10.01")).isEmpty()
+    }
+
 
     @Test
     fun `filters by source independently from status and type`() {
@@ -1167,6 +1178,54 @@ class HistoryFilterTest {
         assertThat(conflictingState.safeRepeatedSuggestedGroupCount).isEqualTo(0)
         assertThat(conflictingState.canApplySafeRepeatedSuggestedCategories).isFalse()
         assertThat(conflictingState.canShowSafeRepeatedSuggestionsSummary).isFalse()
+    }
+
+    @Test
+    fun `week window includes today and six prior days and matches bilingual category`() {
+        val row = tx("a", IngestSource.MANUAL, categoryId = "food")
+        val rows = listOf(row, row.copy(id = "old", date = LocalDate(2026, 6, 12)),
+            row.copy(id = "future", date = LocalDate(2026, 6, 20)))
+        val matches = filterHistoryTransactions(
+            rows, "طعام", HistoryStatusFilter.ALL, HistoryTypeFilter.ALL,
+            HistorySourceFilter.ALL, HistoryCategoryFilter.ALL,
+            labels = mapOf("food" to CategoryLabel("Food", "طعام")),
+            period = HistoryPeriod.WEEK, today = LocalDate(2026, 6, 19),
+        )
+        assertThat(matches).containsExactly(row)
+    }
+
+    @Test
+    fun `category shortcuts prioritize merchant and exclude inactive or unrelated categories`() {
+        val suggestions = listOf("food", "missing", "coffee", "food").map {
+            ManualEntrySuggestion(it, it, null, TxType.EXPENSE, it, 2)
+        }
+        val categories = listOf("coffee", "food", "other").map { category(it, CategoryKind.EXPENSE) }
+        assertThat(categoryShortcuts(categories, "Coffee", TxType.EXPENSE, suggestions).map { it.id })
+            .containsExactly("coffee", "food").inOrder()
+    }
+
+    @Test
+    fun `amount shortcuts preserve precision and reject invalid input`() {
+        assertThat(incrementAmount("7.125", 10)).isEqualTo("17.125")
+        assertThat(incrementAmount("", 50)).isEqualTo("50")
+        assertThat(incrementAmount("1.2.3", 10)).isNull()
+    }
+
+    @Test
+    fun `pasted grouped amounts keep precision without accepting broken grouping`() {
+        assertThat(normalizeAmount("١٬٢٣٤٫٥٦٧")).isEqualTo("1234.567")
+        assertThat(normalizeAmount("1,234.50")).isEqualTo("1234.50")
+        assertThat(normalizeAmount("12,3").toBigDecimalOrNull()).isNull()
+    }
+
+    @Test
+    fun `exact merchant outranks more frequent partial match`() {
+        val suggestions = listOf(
+            ManualEntrySuggestion("Coffee Plus", "coffee plus", null, TxType.EXPENSE, "shop", 9),
+            ManualEntrySuggestion("Coffee", "coffee", null, TxType.EXPENSE, "coffee", 1),
+        )
+        val categories = listOf("coffee", "shop").map { category(it, CategoryKind.EXPENSE) }
+        assertThat(categoryShortcuts(categories, "Coffee", TxType.EXPENSE, suggestions).first().id).isEqualTo("coffee")
     }
 
     private fun tx(

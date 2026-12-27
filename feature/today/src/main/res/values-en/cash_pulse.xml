@@ -1,0 +1,20 @@
+<resources>
+    <string name="queue_duplicates">Possible repeats</string>
+    <string name="queue_repeat_warning">Same merchant, account and amount within 90 seconds. Check before confirming.</string>
+    <string name="pulse_week">Last 7 days of spending</string>
+    <string name="pulse_previous">Previous 7 days</string>
+    <string name="pulse_none">No confirmed spending this day</string>
+    <string name="pulse_position">Balances and goals</string>
+    <string name="pulse_view">View transactions</string>
+    <string name="pulse_basis">Confirmed expenses in your display currency only.</string>
+    <string name="pulse_history">History</string>
+    <string name="pulse_all">All entries</string>
+    <string name="pulse_unnamed">Unnamed entry</string>
+    <string name="pulse_loading">Loading transactions</string>
+    <string name="pulse_change">Change in spending</string>
+    <string name="pulse_lower">Less than the previous week</string>
+    <string name="pulse_higher">More than the previous week</string>
+    <string name="pulse_same">Same as the previous week</string>
+    <string name="pulse_pending_save">Saving edits the details only. This entry stays pending until you confirm it.</string>
+    <string name="pulse_subs_short">Subs</string>
+</resources>

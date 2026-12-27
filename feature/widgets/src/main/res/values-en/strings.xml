@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_loading">…</string>
+    <string name="widget_loading">Athar…</string>
 
     <string name="widget_monthly_label">Athar · Month</string>
     <string name="widget_monthly_description">Confirmed monthly flow and your dated declared position. Tap to open.</string>
@@ -12,16 +12,22 @@
     <string name="widget_today_label">Athar · Today</string>
     <string name="widget_today_description">Today’s confirmed flow and your dated declared position. Tap to open.</string>
     <string name="widget_today_title">Athar · Today</string>
-    <string name="widget_today_pending_count" formatted="true">%1$d pending</string>
+    <string name="widget_today_pending_count" formatted="true">%1$s pending</string>
 
     <string name="widget_pending_label">Athar · Pending</string>
     <string name="widget_pending_description">Latest SMS-detected transactions awaiting your review. Tap to open.</string>
-    <string name="widget_pending_count" formatted="true">%1$d pending</string>
+    <string name="widget_pending_count" formatted="true">%1$s pending</string>
     <string name="widget_pending_empty">All caught up - tap to open</string>
-    <string name="widget_pending_more" formatted="true">+%1$d more</string>
+    <string name="widget_pending_more" formatted="true">+%1$s more</string>
     <string name="widget_pending_confirm">Confirm</string>
     <string name="widget_pending_dismiss">Dismiss</string>
     <string name="widget_pending_categorize">Categorize</string>
     <string name="widget_unavailable">Data unavailable. Open Athar to retry.</string>
     <string name="widget_declared_position">Declared position · %1$s</string>
+    <string name="widget_hide">Hide data on all widgets</string>
+    <string name="widget_show">Show data on all widgets</string>
+    <string name="widget_hidden">Data hidden</string>
+    <string name="widget_net_today">Net today</string>
+    <string name="widget_net_month">Monthly net</string>
+    <string name="widget_open">Open Athar</string>
 </resources>

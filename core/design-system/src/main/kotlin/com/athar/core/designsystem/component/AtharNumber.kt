@@ -96,7 +96,7 @@ private fun LandmarkMoneyText(text: String, modifier: Modifier, style: TextStyle
     }
 }
 
-private val LandmarkSizes = listOf(64, 40, 28, 22, 17, 15, 13, 11)
+private val LandmarkSizes = listOf(52, 46, 40, 34, 28, 22, 17, 15, 13, 11)
 private const val CountUpDurationMs = 200
 private val CountUpSpec: AnimationSpec<Float> = tween(durationMillis = CountUpDurationMs, easing = EaseOut)
 

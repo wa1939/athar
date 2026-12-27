@@ -179,11 +179,14 @@ internal fun BackupSheet(status: BackupStatus, onExport: () -> Unit, onImport: (
     AtharSheet(onDismiss = onDismiss, title = stringResource(R.string.settings_backup_title)) {
         AtharText(text = stringResource(R.string.settings_backup_body), style = theme.typography.caption, color = theme.colors.muted)
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton(text = stringResource(R.string.settings_backup_export), onClick = onExport, modifier = Modifier.weight(1f))
-            SecondaryButton(text = stringResource(R.string.settings_backup_import), onClick = onImport, modifier = Modifier.weight(1f))
-        }
         BackupStatusText(status = status, onClearStatus = onClearStatus)
+        if (status != BackupStatus.Working) {
+            PrimaryButton(text = stringResource(R.string.settings_backup_passphrase_export_confirm), onClick = onExport)
+            Spacer(Modifier.height(16.dp))
+            AtharText(stringResource(R.string.settings_backup_before), style = theme.typography.body)
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton(text = stringResource(R.string.settings_backup_passphrase_import_title), onClick = onImport)
+        }
         Spacer(Modifier.height(6.dp))
         AtharText(text = stringResource(R.string.settings_backup_encryption_note), style = theme.typography.caption, color = theme.colors.muted)
     }

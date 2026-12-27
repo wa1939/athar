@@ -25,6 +25,18 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditTransactionViewModelTest {
+    @Test
+    fun `reselecting type preserves category and edit amount uses latin decimals`() = runTest(mainDispatcher) {
+        val receipts = FakeReceiptAttachmentRepository(emptyList())
+        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts, HistoryFakeTransactionRepository(emptyList()))
+        val row = Fixtures.transaction(id = "editing").copy(categoryId = "coffee")
+        viewModel.load(row)
+        viewModel.setType(row.type)
+        viewModel.setAmount("٧٫١٢٥")
+        assertThat(viewModel.state.value?.selectedCategoryId).isEqualTo("coffee")
+        assertThat(viewModel.state.value?.amount).isEqualTo("7.125")
+    }
+
 
     private lateinit var mainDispatcher: TestDispatcher
 
@@ -42,7 +54,7 @@ class EditTransactionViewModelTest {
     @Test
     fun `load exposes receipt metadata without loading payload`() = runTest(mainDispatcher) {
         val receipts = FakeReceiptAttachmentRepository(listOf(receipt()))
-        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts)
+        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts, HistoryFakeTransactionRepository(emptyList()))
 
         viewModel.load(Fixtures.transaction(id = "tx-1"))
         advanceUntilIdle()
@@ -56,7 +68,7 @@ class EditTransactionViewModelTest {
     @Test
     fun `viewer loads the stored receipt payload`() = runTest(mainDispatcher) {
         val receipts = FakeReceiptAttachmentRepository(listOf(receipt(payload = byteArrayOf(9, 8, 7))))
-        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts)
+        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts, HistoryFakeTransactionRepository(emptyList()))
 
         viewModel.load(Fixtures.transaction(id = "tx-1"))
         advanceUntilIdle()
@@ -76,7 +88,7 @@ class EditTransactionViewModelTest {
                 receipt(id = "receipt-2", payload = byteArrayOf(4, 5)),
             ),
         )
-        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts)
+        val viewModel = EditTransactionViewModel(FakeCategoryRepository, receipts, HistoryFakeTransactionRepository(emptyList()))
 
         viewModel.load(Fixtures.transaction(id = "tx-1"))
         advanceUntilIdle()

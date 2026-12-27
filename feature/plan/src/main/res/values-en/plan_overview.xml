@@ -1,0 +1,29 @@
+<resources>
+    <string name="plan_overview_remaining">Remaining within limits</string>
+    <string name="plan_overview_over">Over budget</string>
+    <string name="plan_overview_outside">Outside limits</string>
+    <string name="plan_overview_covered">Spending in limited categories</string>
+    <string name="plan_overview_start">Set a monthly limit for a category to track what’s left.</string>
+    <string name="plan_overview_set">Set limit</string>
+    <string name="plan_overview_categories">Categories</string>
+    <string name="plan_overview_attention">Near or over</string>
+    <string name="plan_overview_active">Active</string>
+    <string name="plan_overview_all">All</string>
+    <string name="plan_overview_search">Search categories</string>
+    <string name="plan_overview_nothing">No matching categories</string>
+    <string name="plan_overview_clear">Clear search</string>
+    <string name="plan_overview_confirm">Remove the monthly limit for %1$s?</string>
+    <string name="plan_overview_cancel">Cancel</string>
+    <string name="plan_overview_foreign">Monthly limit in %1$s</string>
+    <string name="plan_overview_empty">Add an expense category in Settings to set a monthly limit.</string>
+    <string name="plan_overview_edit">Edit target</string>
+    <string name="plan_overview_pools">Investment pools</string>
+    <string name="plan_overview_portfolios">Portfolios</string>
+    <string name="plan_overview_position">Financial position</string>
+    <string name="plan_overview_remaining_short">Remaining</string>
+    <string name="plan_overview_bill_clear">Show all bills</string>
+    <string name="plan_overview_delete_wish">Delete “%1$s” from your wishlist?</string>
+    <string name="plan_overview_add">Set a monthly limit</string>
+    <string name="plan_overview_choose">Choose a category</string>
+    <string name="plan_overview_manage">Category limits</string>
+</resources>

@@ -13,6 +13,9 @@ import java.time.YearMonth
 
 /** What the user drilled into — every aggregate surface has a matching request. */
 sealed interface TrendsEvidenceRequest {
+    data class Pace(val day: Int, val merchant: String? = null) : TrendsEvidenceRequest
+    data class Day(val date: kotlinx.datetime.LocalDate) : TrendsEvidenceRequest
+    data class Shop(val key: String) : TrendsEvidenceRequest
     data class Headline(val metric: TrendsMetric) : TrendsEvidenceRequest
     /** Typed selection behind a headline delta click: BOTH exact delta populations. */
     data class HeadlineComparison(val metric: TrendsMetric) : TrendsEvidenceRequest
@@ -88,6 +91,33 @@ fun buildEvidence(
     }
 
     return when (request) {
+        is TrendsEvidenceRequest.Day, is TrendsEvidenceRequest.Shop -> {
+            val rows = rowsOf(aggregates.currentOperating, TrendsMetric.EXPENSE).filter { tx ->
+                if (request is TrendsEvidenceRequest.Day) tx.date == request.date
+                else tx.shopKey() == (request as TrendsEvidenceRequest.Shop).key
+            }
+            TrendsEvidenceState(request, TrendsMetric.EXPENSE, rows.toImmutableList(),
+                totalOf(rows, TrendsMetric.EXPENSE), categoryLabels, null, null)
+        }
+        is TrendsEvidenceRequest.Pace -> {
+            val pace = spendingPace(aggregates) ?: return null
+            if (request.day !in 1..pace.days) return null
+            val current = pace.current.through(request.day)
+            val prior = pace.previous.through(request.day)
+            val metric = TrendsMetric.EXPENSE
+            fun matches(tx: Transaction) = request.merchant == null || tx.shopKey() == request.merchant
+            val rows = rowsOf(aggregates.comparisonOperating, metric)
+                .filter { current.contains(it.date) && matches(it) }.toImmutableList()
+            val before = rowsOf(aggregates.priorOperating, metric)
+                .filter { prior.contains(it.date) && matches(it) }.toImmutableList()
+            val total = totalOf(rows, metric)
+            TrendsEvidenceState(request, metric, rows, total, categoryLabels, null, null,
+                comparison = ComparisonEvidence(
+                    currentRows = rows, currentTotal = total, currentWindow = current,
+                    priorRows = before, priorTotal = totalOf(before, metric), priorWindow = prior,
+                ),
+            )
+        }
         is TrendsEvidenceRequest.Headline -> {
             val rows = rowsOf(aggregates.currentOperating, request.metric)
             TrendsEvidenceState(

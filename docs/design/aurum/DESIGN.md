@@ -1,5 +1,3 @@
-<!-- Committed from the design workspace (branch feat/aurum-redesign). Source of truth for code; the clickable prototype the designer iterates in is a tool, not the spec. -->
-
 ---
 version: alpha
 name: Athar · Aurum
@@ -7,21 +5,21 @@ description: Warm gold on parchment. One serif landmark figure per money screen,
 colors:
   primary: "#B8893C"
   secondary: "#5C6B3A"
-  tertiary: "#C9973A"
+  tertiary: "#926524"
   neutral: "#F6F1E8"
   surface: "#FFFFFF"
   surface-container: "#EFE8DB"
   ink: "#17130D"
   ink-2: "#4F4638"
-  muted: "#7D7262"
+  muted: "#605D56"
   line: "#E9E1D3"
   danger: "#9B2C2C"
-  on-primary: "#FFFFFF"
-  hero-ink: "#FFF8EC"
-  hero-gradient-start: "#CFA046"
-  hero-gradient-mid: "#B5883A"
-  hero-gradient-end: "#866326"
-  hero-sub: "#2B2115"
+  on-primary: "#211506"
+  hero-ink: "#211506"
+  hero-gradient-start: "#E8C47B"
+  hero-gradient-mid: "#D8A856"
+  hero-gradient-end: "#B8893C"
+  hero-sub: "#211506"
   gold-ink: "#8C6224"
   tile-gold: "#F6EBD7"
   tile-gold-ink: "#8C6224"
@@ -53,23 +51,24 @@ darkThemeColors:
   surface-container: "#2E2820"
   ink: "#F6EEDF"
   ink-2: "#CFC3AE"
-  muted: "#948876"
+  muted: "#ACA89F"
   line: "#312A21"
   primary: "#E2B463"
   secondary: "#9AAA6A"
-  danger: "#E06B5C"
+  danger: "#FF9890"
   on-primary: "#1A1408"
-  hero-gradient-start: "#C9973A"
-  hero-gradient-mid: "#A97C33"
-  hero-gradient-end: "#7A5822"
-  hero-sub: "#1A1207"
+  hero-gradient-start: "#926524"
+  hero-gradient-mid: "#704715"
+  hero-gradient-end: "#422C17"
+  hero-sub: "#FFF8EC"
+  hero-ink: "#FFF8EC"
 typography:
   landmark:
     fontFamily: Thmanyah Serif Display
-    fontSize: 64px
+    fontSize: 52px
     fontWeight: 400
-    lineHeight: 72px
-    letterSpacing: "-0.015em"
+    lineHeight: 52px
+    letterSpacing: "0px"
     fontFeature: tnum
   display:
     fontFamily: Thmanyah Sans
@@ -210,19 +209,19 @@ Direction follows the app language (RTL for Arabic). Every layout is written wit
 
 - **Primary · ember (#B8893C)** — brand gold. Used for the active nav item, the dock **+**, the FAB, progress bars and the hero gradient. **Never for small text on white** (3.2:1): ember carries icons and fills, not labels.
 - **Secondary · olive (#5C6B3A)** — income, positive deltas, "on track". State colour, not decoration.
-- **Tertiary · dust (#C9973A)** — gradient highlight only.
+- **Tertiary · dust (#926524)** — gradient highlight only.
 - **Ink (#17130D) on parchment (#F6F1E8)/surface (#FFFFFF)** — text. Primary buttons are ink with parchment text (14:1); gold is reserved for surfaces and icons.
-- **Muted (#7D7262)** — values, captions, group titles. 4.7:1 on surface; do not use muted on `surface-container` for anything smaller than 14 sp.
+- **Muted (#605D56)** — values, captions, group titles. 4.7:1 on surface; do not use muted on `surface-container` for anything smaller than 14 sp.
 - **Danger (#9B2C2C)** — destructive actions only (rescan, delete). Normal spending is **ember**, never red.
-- **Hero ink (#FFF8EC)** on the ember gradient (165°, `#CFA046 → #B5883A → #866326`) — the landmark figure only (3.1:1, large text). Captions, legend and buttons on the canopy use **hero-sub (#2B2115)**, a near-black brown: 4.9:1 on the gradient, the "black on amber" pairing. Cream is never used for text under 24 sp on gold.
+- **Hero ink** — dark brown on sunlit gold by day; cream on deep bronze by night. Use the same foreground for the value, caption and legends. Do not tint normal labels toward the background.
 - **Gold ink (#8C6224)** — the text/label colour that stands in for ember where text needs 4.5:1: chips, tile icons, the active dock label. Ember itself remains fill/icon-only.
 - **Icon tiles** — seven soft/ink pairs (gold, olive, terra, plum, teal, slate, rose). One tile colour per *setting group* in Settings (gold = preferences/data, olive = messages/catalog, terra = recording/recurring, plum = AI/activity, teal = currency/import, slate = accounts/templates/updates, rose = categories/diagnostics/community). In dark theme each pair is a 20 %-alpha-looking dark tint with a lifted ink.
 - **Category monograms** — merchant initials on a tile coloured by category (coffee gold, dining terra, fuel bronze, transport teal, shopping plum, banking slate, bills olive). Monograms, never third-party logos.
-- **Dark theme** (`darkThemeColors`) — warm charcoal, not black: `#15120E` bg, `#1F1B15` surface, `#2E2820` container, ember lifted to `#E2B463`. The hero gradient stays ember with cream text.
+- **Dark theme** — charcoal #0E0F12 with raised #161719 surfaces and #D0A055 ember. The canopy uses cream #FFF8EC against #926524 → #704715 → #422C17.
 
 ## Typography
 
-Thmanyah is the voice. **Serif Display** appears exactly once per screen — the landmark figure (64 sp, tabular lining numerals, −1.5 % tracking). **Sans** does everything else: display 32/38 medium for screen titles, title 22/28 for sheet and card titles, headline 17/24 medium for row titles and money in lists, body 15/22, caption 13/18 for values and metadata, overline 11/16 medium for group titles and labels.
+Thmanyah is the voice. **Serif Display** appears exactly once per screen — the landmark figure (up to 52 sp, tabular lining numerals). **Sans** does everything else: display 32/38 medium for screen titles, title 22/28 for sheet and card titles, headline 17/24 medium for row titles and money in lists, body 15/22, caption 13/18 for values and metadata, overline 11/16 medium for group titles and labels.
 
 Arabic rules: no `letterSpacing` on Arabic text (it breaks joining) — overline tracking (+0.08 em, uppercase) applies only when the UI language is English. **Latin digits (0-9) in every language, for everything** — counts, dates, percentages, durations and money (product decision 2026-12-25; replaces the earlier Arabic-Indic captions). Numbers are LTR-isolated and tabular; Arabic locales are pinned to the `latn` numbering system, which gives `.`/`,` separators. The percent sign follows the language — `٪` in Arabic, `%` in English — never inferred from the locale tag (under `latn` the JDK hands `ar-u-nu-latn` a Latin `%` but `ar-SA-u-nu-latn` the Arabic `٪`); currency symbols stay. Currency code is placed before the figure (`ر.س 44.00` in Arabic, `SAR 44.00` in English).
 
@@ -240,11 +239,16 @@ Tile 14 · card 22 · group 26 · sheet 30 (top only) · pill for buttons, chips
 
 ## Components
 
+- **Home** — use the central plus for entry, the first shortcut for History. Keep the full financial position and goals together behind a disclosure. Lead with seven days of confirmed expense activity. Each day opens its own scoped ledger and returns there after editing. Compare seven calendar days including today with the preceding seven; no projection or liquidity claim.
+- **Review** — a warning is not proof of a duplicate. Same-account, merchant, currency, type, amount and nearby timestamp are required. No automatic merge or deletion. Preserve the distinction between editing and confirmation.
+- **History** — day headings separate dates; direction and status are communicated by words as well as glyphs. Keep transaction actions above the keyboard.
+
+
 - **Setting row** — `icon-tile` + title (headline) + optional ⓘ (next to the title, so "about this" reads as part of it) + optional one-line value (caption, muted) or subtitle (caption, muted) + trailing switch *or* auto-mirrored chevron. Rows with a switch show state in the subtitle, never a value.
 - **Group** — a `setting-row` stack inside one 26 dp card with a 64 dp-inset divider between rows; an overline group title above; an optional one-line group note below (privacy promises live here, once).
 - **Buttons** — primary (ink/parchment), secondary (container/ink), danger (crimson/white), all 50 dp pills, full-width in sheets, stacked safe-action-first in destructive dialogs.
 - **Dock** — floating pill: Home · Trends · **+** (ember, 50 dp) · Plan · Settings gear. Active item = gold tint + ember icon. Labels 11 sp.
-- **Canopy hero** — ember gradient from the status bar to the first card; overline label, landmark figure with currency code first, one line of context (delta, rate), income/spending split bar (cream vs 28 % black) with legend. The first content card overlaps the canopy by 22 dp.
+- **Canopy hero** — ember gradient from the status bar to the first card; overline label, landmark figure with currency code first, one line of context (delta, rate), income/spending split bar (cream vs dark brown) with legend. The first content card overlaps the canopy by 22 dp.
 - **Chips** — ok (olive), warn (gold), danger (rose); 12 sp medium, 8 dp padding.
 - **Ring calendar** — 7 columns, Sunday-first in Arabic, 52 dp cells; merchant tile replaces the day number; ✓ badge when paid, count badge when two or more; today is an ink circle with the number. Month change tears the sheet (rotateX −14°, fade) and the headline number morphs to the new total.
 - **Goal card** — 132 dp illustrated header (original SVG art: car, home, plane), % pill at start-top, name at start-bottom over a 35 % text shadow; saved/target, progress bar, two stat cells (monthly deposit, reaches-goal).

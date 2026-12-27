@@ -1,12 +1,12 @@
 package com.athar.ingestion.smsparser.universal
 
-import com.athar.core.common.money.Money
 import com.athar.core.domain.model.TxType
 import com.athar.ingestion.smsparser.BankTemplate
 import com.athar.ingestion.smsparser.KnownBankSenders
 import com.athar.ingestion.smsparser.Normalize
 import com.athar.ingestion.smsparser.ParseResult
 import com.athar.ingestion.smsparser.SenderMatcher
+import com.athar.ingestion.smsparser.SmsMoney
 import kotlinx.datetime.Instant
 
 /**
@@ -31,14 +31,8 @@ class UniversalAmountTemplate : BankTemplate {
     override val id: String = "universal-amount"
     override val senderMatcher: SenderMatcher = SenderMatcher.AnyOf(KnownBankSenders.builtIn)
 
-    // (currency-symbol|ISO-code)?  amount  (ISO-code)?  — covers `$200`, `200 SAR`, `SAR 200`, `₹500`.
-    private val amountWithCurrency = Regex(
-        """(?:(?<lead>CA\$|C\$|AU\$|A\$|[\$€£﷼₹¥₺د\.ك]|SAR|SR|AED|USD|EUR|GBP|CAD|AUD|CHF|INR|PKR|TRY|EGP|KWD|QAR|BHD|OMR|JOD|JPY|CNY|HKD|SGD|SEK|NOK|DKK|ZAR|BRL|MXN|THB|IDR|MYR|PHP|VND|KRW)\s*)?(?<num>${Normalize.LOCALIZED_AMOUNT_PATTERN})(?:\s*(?<trail>CA\$|C\$|AU\$|A\$|[\$€£﷼₹¥₺د\.ك]|SAR|SR|AED|USD|EUR|GBP|CAD|AUD|CHF|INR|PKR|TRY|EGP|KWD|QAR|BHD|OMR|JOD|JPY|CNY|HKD|SGD|SEK|NOK|DKK|ZAR|BRL|MXN|THB|IDR|MYR|PHP|VND|KRW|ر\.?\s*س|د\.?\s*إ))?""",
-        RegexOption.IGNORE_CASE,
-    )
-
     private val latinIncomeWords = Regex(
-        """\b(?:credit|deposit|received|incoming|refund|salary|payment\s+from|recibido|reçu|gelir|گیا)\b""",
+        """\b(?:credit(?!\s+card)|deposit|received|incoming|refund|salary|payment\s+from|recibido|reçu|gelir|گیا)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val arabicIncomeWords = Regex("""(?:إيداع|ايداع|وارد|استلم|تم\s+استلام|راتب|استرداد\s+نقدي|كاسترداد\s+نقدي|تم\s+إضافة)""")
@@ -65,30 +59,18 @@ class UniversalAmountTemplate : BankTemplate {
         """(?<![\p{L}\p{N}_])(?:amount|المبلغ|مبلغ)\s*[:：][ \t]*""",
         RegexOption.IGNORE_CASE,
     )
-    // Reuse the existing currency/grouping grammar without truncating the
-    // fractional token in an explicit field to two digits (e.g. KWD fils).
-    private val labelledAmountWithCurrency = Regex(
-        amountWithCurrency.pattern.replace(
-            Normalize.LOCALIZED_AMOUNT_PATTERN,
-            Normalize.LOCALIZED_AMOUNT_PATTERN.replace("\\d{1,2}", "\\d+"),
-        ),
+    private val inlineAction = Regex(
+        """(?:\b(?:purchase|refund|reversal|payment)(?:\s+of)?|بمبلغ|بقيمة|(?:استرداد|استرجاع)\s+مبلغ)\s*[:：]?[ \t]*""",
         RegexOption.IGNORE_CASE,
     )
 
     /** A labelled value must not fall forward to a later identifier or balance. */
     private fun transactionAmount(body: String): MatchResult? {
         val labels = primaryAmountLabel.findAll(body).toList()
-        if (labels.isEmpty()) return amountWithCurrency.find(body)
-        if (labels.size != 1) return null
-        val start = labels.single().range.last + 1
-        val match = labelledAmountWithCurrency.find(body, start) ?: return null
-        if (match.range.first != start) return null
-        // Do not repair a partial exponent, malformed separator, or unknown suffix
-        // into a different amount. Whitespace still permits following labelled
-        // fields and literal foreign/settlement countervalues; never add them.
-        val next = body.getOrNull(match.range.last + 1)
-        if (next != null && (next.isLetter() || next.isDigit() || next in ".,٫٬_")) return null
-        return match
+        val amount = SmsMoney.labelledAmountWithCurrency
+        if (labels.isNotEmpty()) return labels.singleOrNull()?.let { amount.matchAt(body, it.range.last + 1) }
+        return inlineAction.findAll(body).firstNotNullOfOrNull { amount.matchAt(body, it.range.last + 1) }
+            ?: amount.find(body)
     }
 
     override fun tryParse(body: String, receivedAt: Instant): ParseResult {
@@ -104,18 +86,9 @@ class UniversalAmountTemplate : BankTemplate {
 
         val match = transactionAmount(normalized)
             ?: return ParseResult.Failed("no monetary value detected", listOf(id))
-        val rawNum = match.groups["num"]?.value
-            ?: return ParseResult.Failed("amount group missing", listOf(id))
-        val currency = (match.groups["lead"]?.value ?: match.groups["trail"]?.value)?.trim()
-        val currencyCode = Normalize.currencyCode(currency)
-        val labelled = primaryAmountLabel.containsMatchIn(normalized)
-        val singleThreeDecimal = labelled && Regex("""\d+\.\d{3}""").matches(rawNum)
-        val parsed = if (singleThreeDecimal) {
-            val precision = runCatching { java.util.Currency.getInstance(currencyCode).defaultFractionDigits }.getOrNull()
-            if (precision != 3) return ParseResult.Failed("ambiguous labelled amount separator", listOf(id))
-            rawNum.toBigDecimalOrNull()
-        } else Normalize.amount(rawNum)
-        parsed ?: return ParseResult.Failed("amount unparseable", listOf(id))
+        val currency = match.groups["lead"] ?: match.groups["trail"]
+        val money = SmsMoney.literalAt(normalized, match.range.first)
+            ?: return ParseResult.Failed("invalid monetary value", listOf(id))
 
         // Heuristic: prefer the most specific verb. Income > Transfer > Expense (default).
         val type = when {
@@ -138,7 +111,7 @@ class UniversalAmountTemplate : BankTemplate {
 
         return ParseResult.Success(
             type = type,
-            amount = Money.of(parsed, currencyCode),
+            amount = money,
             merchant = party.takeIf { type == TxType.EXPENSE },
             counterparty = party.takeUnless { type == TxType.EXPENSE },
             balanceAfter = null,

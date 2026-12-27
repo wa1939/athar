@@ -13,6 +13,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.activity.compose)
     implementation(libs.tesseract4android)
 
     androidTestImplementation(libs.androidx.test.core)

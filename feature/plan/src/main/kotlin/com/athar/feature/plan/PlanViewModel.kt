@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.CancellationException
 import java.math.BigDecimal
@@ -60,7 +63,15 @@ class PlanViewModel @Inject constructor(
     private val evidenceRequest = MutableStateFlow<BudgetEvidenceRequest?>(null)
     private val targetSave = MutableStateFlow(TargetSaveStatus.IDLE)
 
+    private val days = flow {
+        while (true) {
+            emit(clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date)
+            delay(60_000L)
+        }
+    }.distinctUntilChanged()
+
     private data class Inputs(
+        val today: LocalDate,
         val key: PlanPeriodKey,
         val range: Pair<LocalDate, LocalDate>?,
         val compareEnabled: Boolean,
@@ -69,8 +80,8 @@ class PlanViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<PlanState> =
-        combine(selectedKey, customRange, compareEnabled, compareRange) { key, range, cmp, crange ->
-            Inputs(key, range, cmp, crange)
+        combine(selectedKey, customRange, compareEnabled, compareRange, days) { key, range, cmp, crange, today ->
+            Inputs(today, key, range, cmp, crange)
         }
             .flatMapLatest { p ->
                 val period = period(p.key, p.range)
@@ -195,6 +206,7 @@ class PlanViewModel @Inject constructor(
         }
         return PlanState(
             month = currentMonth(),
+            today = inputs.today,
             periodKey = inputs.key,
             period = period,
             customStart = inputs.range?.first,

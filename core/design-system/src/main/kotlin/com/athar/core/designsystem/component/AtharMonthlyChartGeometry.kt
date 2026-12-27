@@ -19,6 +19,13 @@ import kotlin.math.abs
  * projection. No raw monetary Double is ever summed, compared or divided.
  */
 internal object AtharMonthlyChartGeometry {
+    /** Canvas coordinates are physical, but index zero is always the reading start. */
+    fun slotAt(x: Float, width: Int, count: Int, rtl: Boolean): Int? {
+        if (width <= 0 || count <= 0 || !x.isFinite()) return null
+        val physical = (x / width * count).toInt().coerceIn(0, count - 1)
+        return if (rtl) count - 1 - physical else physical
+    }
+
 
     private val ZERO: BigDecimal = BigDecimal.ZERO
     private val MINUS_ONE: BigDecimal = BigDecimal.valueOf(-1)

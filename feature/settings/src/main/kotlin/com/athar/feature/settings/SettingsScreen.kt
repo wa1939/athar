@@ -583,7 +583,6 @@ internal fun CsvImportCard(
     onRowEditChange: (CsvImportRowEdit) -> Unit,
     onConfirmImport: () -> Unit,
     onCancelPreview: () -> Unit,
-    onExport: () -> Unit,
     onClear: () -> Unit,
 ) {
     val theme = AtharTheme
@@ -677,50 +676,16 @@ internal fun CsvImportCard(
                     }
                 }
                 is CsvStatus.Failed -> {
-                    AtharText(text = s.reason, style = theme.typography.caption, color = theme.colors.crimson)
+                    AtharText(text = if (s.reason == DOCUMENT_UNAVAILABLE) {
+                        stringResource(R.string.settings_provider_failure)
+                    } else s.reason, style = theme.typography.caption, color = theme.colors.crimson)
                     TextButton(onClick = onClear) {
                         AtharText(stringResource(R.string.settings_action_ok), color = theme.colors.muted)
                     }
                 }
             }
-            val isWorking = status is CsvStatus.Working
-            if (status !is CsvStatus.Preview && status !is CsvStatus.MappingRequired) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        PrimaryButton(
-                            text = if (isWorking) {
-                                stringResource(R.string.settings_status_in_progress)
-                            } else {
-                                stringResource(R.string.settings_csv_action_import)
-                            },
-                            onClick = { if (!isWorking) onImport() },
-                        )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(theme.spacing.s))
-                                .background(theme.colors.divider)
-                                .clickable(enabled = !isWorking) { onExport() }
-                                .padding(theme.spacing.m),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AtharText(
-                                text = if (isWorking) {
-                                    stringResource(R.string.settings_status_in_progress)
-                                } else {
-                                    stringResource(R.string.settings_csv_action_export)
-                                },
-                                style = theme.typography.headline,
-                                color = theme.colors.ink,
-                            )
-                        }
-                    }
-                }
+            if (status !is CsvStatus.Preview && status !is CsvStatus.MappingRequired && status !is CsvStatus.Working) {
+                PrimaryButton(text = stringResource(R.string.settings_csv_action_import), onClick = onImport)
             }
         }
     }
@@ -785,7 +750,9 @@ internal fun BudgetTargetImportCard(
                     }
                 }
                 is BudgetTargetStatus.Failed -> {
-                    AtharText(text = s.reason, style = theme.typography.caption, color = theme.colors.crimson)
+                    AtharText(text = if (s.reason == DOCUMENT_UNAVAILABLE) {
+                        stringResource(R.string.settings_provider_failure)
+                    } else s.reason, style = theme.typography.caption, color = theme.colors.crimson)
                     TextButton(onClick = onClear) {
                         AtharText(stringResource(R.string.settings_action_ok), color = theme.colors.muted)
                     }
@@ -924,7 +891,9 @@ internal fun WishlistImportCard(
                     }
                 }
                 is WishlistImportStatus.Failed -> {
-                    AtharText(text = s.reason, style = theme.typography.caption, color = theme.colors.crimson)
+                    AtharText(text = if (s.reason == DOCUMENT_UNAVAILABLE) {
+                        stringResource(R.string.settings_provider_failure)
+                    } else s.reason, style = theme.typography.caption, color = theme.colors.crimson)
                     TextButton(onClick = onClear) {
                         AtharText(stringResource(R.string.settings_action_ok), color = theme.colors.muted)
                     }
@@ -1077,7 +1046,9 @@ internal fun InvestmentImportCard(
                     }
                 }
                 is InvestmentImportStatus.Failed -> {
-                    AtharText(text = s.reason, style = theme.typography.caption, color = theme.colors.crimson)
+                    AtharText(text = if (s.reason == DOCUMENT_UNAVAILABLE) {
+                        stringResource(R.string.settings_provider_failure)
+                    } else s.reason, style = theme.typography.caption, color = theme.colors.crimson)
                     TextButton(onClick = onClear) {
                         AtharText(stringResource(R.string.settings_action_ok), color = theme.colors.muted)
                     }
@@ -1765,7 +1736,9 @@ internal fun TaxExportCard(
                     }
                 }
                 is TaxExportStatus.Failed -> {
-                    AtharText(text = s.reason, style = theme.typography.caption, color = theme.colors.crimson)
+                    AtharText(text = if (s.reason == DOCUMENT_UNAVAILABLE) {
+                        stringResource(R.string.settings_export_failure)
+                    } else s.reason, style = theme.typography.caption, color = theme.colors.crimson)
                     TextButton(onClick = onClear) {
                         AtharText(stringResource(R.string.settings_action_ok), color = theme.colors.muted)
                     }
@@ -2101,6 +2074,7 @@ private fun RescanAndCleanCard(
             }
             val statusText = when (status) {
                 RescanStatus.Idle -> null
+                is RescanStatus.Failed -> stringResource(R.string.settings_maintenance_error)
                 RescanStatus.Working -> stringResource(R.string.settings_rescan_working)
                 is RescanStatus.Done -> stringResource(R.string.settings_rescan_done, status.clearedPending)
             }
@@ -2184,6 +2158,7 @@ private fun RecoverDismissedCard(
             )
             val statusText = when (status) {
                 RecoverStatus.Idle -> null
+                is RecoverStatus.Failed -> stringResource(R.string.settings_maintenance_error)
                 RecoverStatus.Working -> stringResource(R.string.settings_rescan_working)
                 is RecoverStatus.Done -> stringResource(R.string.settings_recover_done, status.recovered)
             }
@@ -2482,29 +2457,43 @@ internal fun PassphrasePrompt(
     confirmLabel: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
+    restoring: Boolean = false,
 ) {
     val theme = AtharTheme
+    // Neither secrets nor destructive consent should survive recreation.
     var passphrase by remember { mutableStateOf("") }
+    var repeated by remember { mutableStateOf("") }
+    var replace by remember { mutableStateOf(false) }
+    val ready = backupReady(restoring, passphrase, repeated, replace)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { AtharText(text = title, style = theme.typography.headline) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                 AtharText(text = description, style = theme.typography.body, color = theme.colors.muted)
-                AtharTextField(
-                    value = passphrase,
-                    onValueChange = { passphrase = it },
-                    label = stringResource(R.string.settings_backup_passphrase_label),
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardType = KeyboardType.Password,
-                )
+                BackupSecret(passphrase, R.string.settings_backup_passphrase_label) { passphrase = it }
+                if (restoring) {
+                    Row(Modifier.fillMaxWidth().clickable { replace = !replace }, verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = replace, onCheckedChange = null)
+                        AtharText(stringResource(R.string.settings_backup_replace), color = theme.colors.crimson,
+                            modifier = Modifier.padding(theme.spacing.s))
+                    }
+                } else {
+                    BackupSecret(repeated, R.string.settings_backup_repeat) { repeated = it }
+                    if (repeated.isNotEmpty() && repeated != passphrase) {
+                        AtharText(stringResource(R.string.settings_backup_mismatch), color = theme.colors.crimson)
+                    }
+                }
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = { if (passphrase.isNotBlank()) onConfirm(passphrase) },
-                enabled = passphrase.isNotBlank(),
-            ) { AtharText(text = confirmLabel, color = theme.colors.ember) }
+            TextButton(onClick = { onConfirm(passphrase) }, enabled = ready) {
+                AtharText(text = confirmLabel, color = when {
+                    !ready -> theme.colors.muted
+                    restoring -> theme.colors.crimson
+                    else -> theme.colors.ember
+                })
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
@@ -2515,15 +2504,28 @@ internal fun PassphrasePrompt(
     )
 }
 
+internal fun backupReady(restoring: Boolean, secret: String, repeated: String, replace: Boolean): Boolean =
+    secret.isNotBlank() && if (restoring) replace else secret == repeated
+
+@Composable
+private fun BackupSecret(text: String, label: Int, onChange: (String) -> Unit) {
+    androidx.compose.material3.OutlinedTextField(
+        value = text, onValueChange = onChange, singleLine = true,
+        label = { AtharText(stringResource(label)) }, modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+    )
+}
+
 @Composable
 internal fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val theme = AtharTheme
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(theme.colors.ember)
-            .clickable(onClick = onClick)
+            .clip(theme.shapes.pill)
+            .background(theme.colors.ink)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(theme.spacing.m),
         contentAlignment = Alignment.Center,
     ) {

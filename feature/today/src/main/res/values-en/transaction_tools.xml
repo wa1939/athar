@@ -1,0 +1,17 @@
+<resources>
+    <string name="history_lookup">Merchant, category, amount or date</string>
+    <string name="history_clear_all">Clear all</string>
+    <string name="history_period">Date range</string>
+    <string name="history_day">Today</string>
+    <string name="history_week">Last 7 days</string>
+    <string name="history_month">Last 30 days</string>
+    <string name="history_status_title">Status</string>
+    <string name="history_type_title">Transaction type</string>
+    <string name="history_source_title">Source</string>
+    <string name="history_results">Show results (%1$s)</string>
+    <string name="editor_clear">Clear</string>
+    <string name="editor_browse">All categories</string>
+    <string name="editor_hide">Hide search</string>
+    <string name="editor_restore">Restore amount</string>
+    <string name="editor_amount_value">%1$s \u2066%2$s\u2069</string>
+</resources>

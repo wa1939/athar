@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -22,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.common.money.Money
@@ -32,7 +36,6 @@ import com.athar.core.designsystem.component.AtharNumber
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.component.AtharTextField
 import com.athar.core.designsystem.theme.AtharTheme
-import com.athar.core.designsystem.theme.MinTouchTarget
 import com.athar.core.domain.calc.WishlistCalc
 import com.athar.core.domain.model.WishlistItem
 import com.athar.core.domain.model.WishlistStatus
@@ -47,8 +50,9 @@ fun WishlistContent(viewModel: WishlistViewModel = hiltViewModel()) {
     var editing by remember { mutableStateOf<WishlistItem?>(null) }
     var creating by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.l)) {
-        CapacityCard(state = state, onAdd = { creating = true })
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (state.isLoading) AtharText(stringResource(R.string.plan_section_loading))
+        else CapacityCard(state = state, onAdd = { creating = true })
         if (state.items.isEmpty() && !state.isLoading) {
             AtharEmptyState(
                 text = stringResource(R.string.plan_wishlist_empty_text),
@@ -60,8 +64,9 @@ fun WishlistContent(viewModel: WishlistViewModel = hiltViewModel()) {
             // ("Vertically scrollable component was measured with an infinity maximum height").
             // Wishlists are short by nature (typically <20 items) — non-virtualized rendering
             // is cheaper than restructuring the screen into a single LazyColumn.
+            val matches = PlanSearch(state.items, R.string.plan_tab_wishlist) { it.item.name }
             Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.xs)) {
-                state.items.forEach { row ->
+                matches.forEach { row ->
                     WishlistRowView(row = row, onClick = { editing = row.item })
                 }
             }
@@ -105,18 +110,18 @@ private fun CapacityCard(state: WishlistState, onAdd: () -> Unit) {
                 style = theme.typography.caption,
                 color = theme.colors.muted,
             )
-            AtharNumber(money = state.monthlyCapacity)
+            AtharNumber(money = state.monthlyCapacity, landmark = true)
             AtharText(
                 text = stringResource(R.string.plan_wishlist_capacity_subtitle),
                 style = theme.typography.caption,
                 color = theme.colors.muted,
             )
-            WishlistSummaryBlock(summary = state.summary)
+            if (state.items.isNotEmpty()) WishlistSummaryBlock(summary = state.summary)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(theme.spacing.s))
-                    .background(theme.colors.ember)
+                    .clip(theme.shapes.pill)
+                    .background(theme.colors.ink)
                     .clickable(onClick = onAdd)
                     .padding(theme.spacing.m),
                 contentAlignment = Alignment.Center,
@@ -133,15 +138,15 @@ private fun WishlistSummaryBlock(summary: WishlistCalc.Summary) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(theme.colors.surface)
+            .clip(theme.shapes.tile)
+            .background(theme.colors.surface2)
             .padding(theme.spacing.m),
         verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
     ) {
         MoneySummaryRow(
             label = stringResource(R.string.plan_wishlist_summary_remaining),
             money = summary.totalRemaining,
-            color = theme.colors.ember,
+            color = theme.colors.goldInk,
         )
         TextSummaryRow(
             label = stringResource(R.string.plan_wishlist_summary_ready_now),
@@ -157,13 +162,13 @@ private fun WishlistSummaryBlock(summary: WishlistCalc.Summary) {
         MoneySummaryRow(
             label = stringResource(R.string.plan_wishlist_summary_target_pressure),
             money = summary.targetMonthlyRequired,
-            color = theme.colors.dust,
+            color = theme.colors.goldInk,
         )
         if (summary.infeasibleCount > 0) {
             TextSummaryRow(
                 label = stringResource(R.string.plan_wishlist_summary_infeasible),
                 value = stringResource(R.string.plan_wishlist_summary_count, summary.infeasibleCount),
-                color = theme.colors.crimson,
+                color = theme.colors.goldInk,
             )
         }
     }
@@ -222,13 +227,13 @@ private fun WishlistRowView(row: WishlistRow, onClick: () -> Unit) {
         .fillMaxWidth()
         .clickable(onClick = onClick)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AtharText(row.item.name, Modifier.weight(1f), theme.typography.headline)
+            AtharNumber(row.item.cost)
+        }
+        Box(Modifier.padding(vertical = 12.dp)) { PlanMeter(row.item.currentSaved, row.item.cost) }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f)) {
-                AtharText(text = row.item.name, style = theme.typography.headline)
                 AtharText(
                     text = statusLabel(row),
                     style = theme.typography.caption,
@@ -246,20 +251,19 @@ private fun WishlistRowView(row: WishlistRow, onClick: () -> Unit) {
                         AtharText(
                             text = stringResource(R.string.plan_wishlist_required_monthly),
                             style = theme.typography.caption,
-                            color = if (row.targetFeasible == false) theme.colors.crimson else theme.colors.muted,
+                            color = if (row.targetFeasible == false) theme.colors.goldInk else theme.colors.muted,
                         )
                         AtharNumber(
                             money = required,
-                            color = if (row.targetFeasible == false) theme.colors.crimson else theme.colors.olive,
+                            color = if (row.targetFeasible == false) theme.colors.goldInk else theme.colors.olive,
                         )
                     }
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                AtharNumber(money = row.item.cost)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AtharText(text = stringResource(R.string.plan_wishlist_remaining_label), style = theme.typography.caption, color = theme.colors.muted)
-                    AtharNumber(money = row.remaining, color = theme.colors.ember)
+                    AtharNumber(money = row.remaining, color = theme.colors.goldInk)
                 }
                 if (!row.item.currentSaved.isZero()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,15 +318,21 @@ private fun WishlistEditor(
     var startMonth by remember(initial?.id) { mutableStateOf(initial?.startMonth ?: YearMonth.now()) }
     var notes by remember(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
 
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete && initial != null && onDelete != null) {
+        PlanConfirm(stringResource(R.string.plan_overview_delete_wish, initial.name),
+            stringResource(R.string.plan_wishlist_action_delete), { confirmDelete = false }, onDelete)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = sheetState,
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                 .padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
@@ -399,22 +409,10 @@ private fun WishlistEditor(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
-            ) {
-                if (onDelete != null) {
-                    SheetButton(
-                        text = stringResource(R.string.plan_wishlist_action_delete),
-                        background = theme.colors.crimson,
-                        textColor = theme.colors.parchment,
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton(
                     text = stringResource(R.string.plan_wishlist_action_save),
-                    background = theme.colors.ember,
+                    background = theme.colors.ink,
                     textColor = theme.colors.parchment,
                     onClick = {
                         val parsedCost = runCatching { BigDecimal(cost) }.getOrNull()
@@ -444,8 +442,10 @@ private fun WishlistEditor(
                             )
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                if (onDelete != null) SheetButton(stringResource(R.string.plan_wishlist_action_delete),
+                    theme.colors.surface3, theme.colors.crimson, { confirmDelete = true }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -464,7 +464,7 @@ private fun SheetButton(
     val theme = AtharTheme
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .clip(theme.shapes.pill)
             .background(background)
             .clickable(onClick = onClick)
             .padding(theme.spacing.m),

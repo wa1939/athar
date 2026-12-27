@@ -1,6 +1,7 @@
 package com.athar.ingestion.smsparser
 
 import com.athar.core.domain.model.RawIngestEvent
+import com.athar.core.domain.model.TxType
 import com.athar.core.domain.model.financial.PostingEvidence
 import com.athar.core.domain.model.financial.PostingState
 import com.athar.core.domain.model.financial.PostingSupport
@@ -42,7 +43,9 @@ class TemplateBasedSmsParser(
                     // bypass the real winning-template and single-SAR-amount gate.
                     // Preserve every typed negative state and all other families.
                     val restrictedRepayment = result.templateId == "al-rajhi-credit-card-payment"
+                    val returned = posting.state == PostingState.RELEASED && BankPostedLanguage.isReturn(event.body)
                     return result.copy(
+                        type = if (returned && result.type == TxType.EXPENSE) TxType.INCOME else result.type,
                         posting = if (restrictedRepayment && !repaymentContext && posting.state == PostingState.POSTED) {
                             PostingEvidence(PostingState.POSTED, PostingSupport.HEURISTIC_ONLY)
                         } else posting,

@@ -1,0 +1,21 @@
+<resources>
+    <string name="pace_title">الإنفاق التراكمي</string>
+    <string name="pace_step">اليوم %1$s من %2$s</string>
+    <string name="pace_next">اليوم التالي</string>
+    <string name="pace_prev">اليوم السابق</string>
+    <string name="pace_current">الحالية</string>
+    <string name="pace_previous">السابقة</string>
+    <string name="pace_change">أكبر تغيّر</string>
+    <string name="pace_same">دون تغيّر</string>
+    <string name="pace_more">أعلى بمقدار %1$s</string>
+    <string name="pace_less">أقل بمقدار %1$s</string>
+    <string name="pace_frequency">الحركات: %1$s · أيام الشراء: %2$s</string>
+    <string name="pace_recent">آخر أيام الشراء</string>
+    <string name="pace_compare">مقارنة الحركات</string>
+    <string name="pace_summary">التدفق النقدي</string>
+    <string name="pace_details">تفاصيل التاجر</string>
+    <string name="pace_hint">المس الرسم أو اسحب لمقارنة الإجماليات التراكمية</string>
+    <string name="pace_windows">أول %1$s يومًا من كل فترة</string>
+    <string name="pace_empty">لا إنفاق في أي من الفترتين</string>
+    <string name="pace_full">كل التجار في الفترة المحددة</string>
+</resources>

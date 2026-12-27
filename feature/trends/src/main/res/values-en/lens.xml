@@ -1,0 +1,22 @@
+<resources>
+    <string name="lens_month">Monthly</string>
+    <string name="lens_day">Daily</string>
+    <string name="lens_shop">Merchants</string>
+    <string name="lens_day_title">Daily spending</string>
+    <string name="lens_hint">Tap a gold day to see its transactions. The strongest gold marks the most spending.</string>
+    <string name="lens_empty">No spending in this period</string>
+    <string name="lens_shop_title">Spending by merchant</string>
+    <string name="lens_search">Find a merchant</string>
+    <string name="lens_unknown">Unknown merchant</string>
+    <string name="lens_count">Transactions: %1$s</string>
+    <string name="lens_more">Show more</string>
+    <string name="lens_none">No matching merchants</string>
+    <string name="lens_week">Sun Mon Tue Wed Thu Fri Sat</string>
+    <string name="lens_peak">Highest spending day</string>
+    <string name="lens_amount">Top spend</string>
+    <string name="lens_frequency">Most purchases</string>
+    <string name="lens_categories">Categories</string>
+    <string name="lens_share">Share</string>
+    <string name="lens_all">All categories</string>
+    <string name="lens_top">Top</string>
+</resources>

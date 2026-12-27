@@ -1,0 +1,12 @@
+<resources>
+    <string name="plan_search_in">بحث في %1$s</string>
+    <string name="plan_search_empty">لا توجد نتائج</string>
+    <string name="plan_daily">المتوسط اليومي للحد المتبقي · عدد الأيام شاملًا اليوم: %1$s</string>
+    <string name="plan_last_day">الحد المتبقي لليوم</string>
+    <string name="plan_prev_category">الفئة السابقة</string>
+    <string name="plan_next_category">الفئة التالية</string>
+    <string name="plan_goal_targets">أهدافي</string>
+    <string name="plan_goal_models">السيناريوهات والخطط المحفوظة</string>
+    <string name="plan_no_outgoing">لا توجد مصروفات مجدولة في هذه الفترة</string>
+    <string name="plan_section_loading">جارٍ التحميل</string>
+</resources>

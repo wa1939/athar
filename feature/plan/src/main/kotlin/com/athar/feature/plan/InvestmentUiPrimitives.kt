@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,8 +31,8 @@ import com.athar.core.designsystem.theme.AtharTheme
 internal fun InvestmentPrimaryButton(text: String, onClick: () -> Unit) {
     val theme = AtharTheme
     Box(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(theme.spacing.s))
-            .background(theme.colors.ember).clickable(role = Role.Button, onClick = onClick).padding(theme.spacing.m),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(theme.shapes.pill)
+            .background(theme.colors.ink).clickable(role = Role.Button, onClick = onClick).padding(theme.spacing.m),
         contentAlignment = Alignment.Center,
     ) { AtharText(text, style = theme.typography.headline, color = theme.colors.parchment) }
 }
@@ -48,6 +47,7 @@ internal fun InvestmentEditorSheet(
     val theme = AtharTheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,

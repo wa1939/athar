@@ -76,8 +76,8 @@ internal fun TodayCanopy(state: TodayState, modifier: Modifier = Modifier) {
             if (hijri != null) AtharText(text = hijri, style = theme.typography.caption, color = theme.colors.heroSub)
         }
         Spacer(Modifier.height(theme.spacing.xs))
-        AtharNumber(money = todayLandmarkMoney(state), landmark = true, color = theme.colors.heroInk)
         AtharText(text = landmarkCaption(state), style = theme.typography.caption, color = theme.colors.heroSub)
+        AtharNumber(money = todayLandmarkMoney(state), landmark = true, color = theme.colors.heroInk)
         if (state.today.isNotEmpty()) MonthNetRow(state, onCanopy = true)
         Spacer(Modifier.height(theme.spacing.s))
         AtharSplitBar(
@@ -100,7 +100,7 @@ private fun formatOnCanopy(money: Money): String = MoneyTextFormat.format(money.
 internal fun Header(
     state: TodayState,
     onOpenHistory: () -> Unit = {},
-    onAdd: () -> Unit = {},
+    onEdit: (String) -> Unit = {},
     onOpenRecurring: () -> Unit = {},
     onReview: () -> Unit = {},
 ) {
@@ -109,10 +109,12 @@ internal fun Header(
         verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
         horizontalAlignment = Alignment.Start,
     ) {
+        val compactTiles = LocalDensity.current.fontScale > 1.1f ||
+            androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 390
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
             AtharQuickTile(
-                icon = AtharIcon.Plus, title = stringResource(R.string.today_quick_add),
-                subtitle = stringResource(R.string.today_quick_add_sub), tint = AtharTint.Gold, onClick = onAdd,
+                icon = AtharIcon.History, title = stringResource(R.string.pulse_history),
+                subtitle = stringResource(R.string.pulse_all), tint = AtharTint.Gold, onClick = onOpenHistory,
                 modifier = Modifier.weight(1f),
             )
             AtharQuickTile(
@@ -122,36 +124,36 @@ internal fun Header(
                 modifier = Modifier.weight(1f),
             )
             AtharQuickTile(
-                icon = AtharIcon.Refresh, title = stringResource(R.string.today_quick_subs),
+                icon = AtharIcon.Refresh, title = stringResource(if (compactTiles) R.string.pulse_subs_short else R.string.today_quick_subs),
                 subtitle = stringResource(R.string.today_quick_subs_sub), tint = AtharTint.Teal, onClick = onOpenRecurring,
                 modifier = Modifier.weight(1f),
             )
         }
-        SummaryPills(
-            totalIncome = state.totalIncome,
-            totalExpense = state.totalExpense,
-            netWorth = state.netWorth,
-            netWorthIsMixed = state.netWorthIsMixed,
-        )
-        SavingsRateCaption(state)
-        if (state.netWorthIsMixed) {
-            AtharText(
-                text = stringResource(R.string.today_caption_net_worth_mixed),
-                style = theme.typography.caption,
-                color = theme.colors.muted,
+        PulsePanel(state, onEdit)
+        PositionDisclosure {
+            SummaryPills(
+                totalIncome = state.totalIncome,
+                totalExpense = state.totalExpense,
+                netWorth = state.netWorth,
+                netWorthIsMixed = state.netWorthIsMixed,
             )
-        }
-        if (!state.netWorthIsMixed) {
-            AtharText(
-                text = stringResource(R.string.today_caption_recorded_balance),
-                style = theme.typography.caption,
-                color = theme.colors.muted,
-            )
-        }
-        state.declaredPosition?.let { DeclaredPositionSummary(it) }
-        state.goalNudge?.let { GoalsNudge(it) }
-        if (shouldShowHeaderHistory(state)) {
-            ReviewHistoryEntryRow(pendingCount = 0, dismissedCount = 0, onClick = onOpenHistory)
+            SavingsRateCaption(state)
+            if (state.netWorthIsMixed) {
+                AtharText(
+                    text = stringResource(R.string.today_caption_net_worth_mixed),
+                    style = theme.typography.caption,
+                    color = theme.colors.muted,
+                )
+            }
+            if (!state.netWorthIsMixed) {
+                AtharText(
+                    text = stringResource(R.string.today_caption_recorded_balance),
+                    style = theme.typography.caption,
+                    color = theme.colors.muted,
+                )
+            }
+            state.declaredPosition?.let { DeclaredPositionSummary(it) }
+            state.goalNudge?.let { GoalsNudge(it) }
         }
     }
 }
@@ -210,12 +212,12 @@ internal fun SummaryPills(
     val balanceLabel = stringResource(R.string.today_pill_net_worth)
     val pills = buildList {
         add(PillSpec(incomeLabel, totalIncome, theme.colors.olive))
-        add(PillSpec(expenseLabel, totalExpense, theme.colors.ember))
+        add(PillSpec(expenseLabel, totalExpense, theme.colors.goldInk))
         if (!netWorthIsMixed) add(PillSpec(balanceLabel, netWorth, theme.colors.ink))
     }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val fontScale = LocalDensity.current.fontScale
-        if (shouldStackSummaryPills(availableWidth = maxWidth, fontScale = fontScale)) {
+        if (pills.size > 2 || shouldStackSummaryPills(availableWidth = maxWidth, fontScale = fontScale)) {
             Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                 pills.forEach { pill -> SummaryPill(pill = pill, stacked = true) }
             }

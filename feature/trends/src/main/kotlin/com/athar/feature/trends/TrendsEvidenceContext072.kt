@@ -10,6 +10,8 @@ fun evidenceScopeKey(request: TrendsEvidenceRequest): String? = when (request) {
     is TrendsEvidenceRequest.Bucket -> request.key
     is TrendsEvidenceRequest.MonthInBucket -> request.key
     is TrendsEvidenceRequest.CategoryComparison -> request.key
+    is TrendsEvidenceRequest.Pace,
+    is TrendsEvidenceRequest.Day, is TrendsEvidenceRequest.Shop,
     is TrendsEvidenceRequest.Headline,
     is TrendsEvidenceRequest.HeadlineComparison,
     is TrendsEvidenceRequest.MonthBar,

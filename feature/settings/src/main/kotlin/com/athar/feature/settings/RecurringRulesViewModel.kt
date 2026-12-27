@@ -24,7 +24,6 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import java.math.BigDecimal
 import java.util.UUID
 import javax.inject.Inject
 
@@ -53,8 +52,8 @@ class RecurringRulesViewModel @Inject constructor(
         accountRepo.observeActive()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _materializeStatus = MutableStateFlow(0)
-    val lastMaterializeCount: StateFlow<Int> = _materializeStatus.asStateFlow()
+    private val _materializeStatus = MutableStateFlow<Int?>(null)
+    val lastMaterializeCount: StateFlow<Int?> = _materializeStatus.asStateFlow()
 
     private val _lastAccepted = MutableStateFlow<String?>(null)
     val lastAccepted: StateFlow<String?> = _lastAccepted.asStateFlow()
@@ -73,7 +72,9 @@ class RecurringRulesViewModel @Inject constructor(
         dayOfMonth: Int?,
         startDate: LocalDate,
     ) {
-        val amount = runCatching { Money.of(BigDecimal(amountText.trim()), currency) }.getOrNull() ?: return
+        if (merchant.isBlank() && displayName.isBlank()) return
+        if (dayOfMonth != null && dayOfMonth !in 1..31) return
+        val amount = recurringAmount(amountText, currency) ?: return
         val now = clock.now()
         val rule = RecurringRule(
             id = UUID.randomUUID().toString(),
@@ -84,9 +85,9 @@ class RecurringRulesViewModel @Inject constructor(
             accountId = accountId.orManualAccount(),
             categoryId = categoryId,
             cadence = cadence,
-            dayOfMonth = dayOfMonth,
-            dayOfWeek = null,
-            monthOfYear = null,
+            dayOfMonth = if (cadence == Cadence.WEEKLY) null else dayOfMonth ?: startDate.dayOfMonth,
+            dayOfWeek = if (cadence == Cadence.WEEKLY) startDate.dayOfWeek.value else null,
+            monthOfYear = if (cadence == Cadence.YEARLY) startDate.monthNumber else null,
             nextRunDate = startDate,
             lastRunDate = null,
             isActive = true,
@@ -207,3 +208,7 @@ class RecurringRulesViewModel @Inject constructor(
 
 /** Upper bound for walking a re-anchored schedule from lastSeen to the next future run. */
 private const val ACCEPTED_NEXT_RUN_CATCH_UP_STEPS = 40
+internal fun recurringAmount(text: String, currency: String): Money? {
+    val decimal = text.trim().takeIf { it.matches(Regex("[0-9]*[.]?[0-9]+")) }?.toBigDecimalOrNull() ?: return null
+    return runCatching { Money.of(decimal, currency) }.getOrNull()?.takeIf { it.amount.signum() > 0 }
+}

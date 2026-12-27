@@ -50,7 +50,7 @@
     <string name="plan_bills_empty_text">لا فواتير مجدولة.</string>
     <string name="plan_bills_empty_subtle">أضف قواعد متكررة من الإعدادات لرؤية القادم هنا.</string>
     <string name="plan_bills_summary_title" formatted="true">المستحق من اليوم حتى %1$s</string>
-    <string name="plan_bills_summary_subtitle" formatted="true">المعروض في القائمة: %1$d، حتى %2$s</string>
+    <string name="plan_bills_summary_subtitle" formatted="true">المعروض في القائمة: %1$s، حتى %2$s</string>
     <string name="plan_bills_unknown_title">بند معلق</string>
     <string name="plan_bills_cadence_monthly">شهري</string>
     <string name="plan_bills_cadence_weekly">أسبوعي</string>

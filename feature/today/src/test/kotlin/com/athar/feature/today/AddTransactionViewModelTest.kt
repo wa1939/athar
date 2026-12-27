@@ -43,6 +43,65 @@ import java.math.BigDecimal
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddTransactionViewModelTest {
+    @Test
+    fun `localized amount stays intact when accepting a suggested merchant`() = runTest(mainDispatcher) {
+        val vm = viewModel(AddFakeTransactionRepository())
+        vm.onEvent(AddTransactionEvent.SetAmount("١٢٫٥٠"))
+        assertThat(vm.state.value.amount).isEqualTo("12.50")
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(
+            ManualEntrySuggestion("Cafe", "cafe", "99", TxType.EXPENSE, null, 3),
+        ))
+        assertThat(vm.state.value.amount).isEqualTo("12.50")
+        assertThat(vm.state.value.merchant).isEqualTo("Cafe")
+    }
+
+
+    @Test
+    fun `switching merchants replaces or clears previously suggested fields`() = runTest(mainDispatcher) {
+        val vm = viewModel(AddFakeTransactionRepository())
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(
+            ManualEntrySuggestion("Cafe", "cafe", "12", TxType.EXPENSE, "food", 3),
+        ))
+        vm.onEvent(AddTransactionEvent.SetMerchant(""))
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(
+            ManualEntrySuggestion("Taxi", "taxi", "30", TxType.EXPENSE, "travel", 2),
+        ))
+        assertThat(vm.state.value.amount).isEqualTo("30")
+        assertThat(vm.state.value.selectedCategoryId).isEqualTo("travel")
+
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(
+            ManualEntrySuggestion("Shop", "shop", null, TxType.EXPENSE, null, 1),
+        ))
+        assertThat(vm.state.value.amount).isEmpty()
+        assertThat(vm.state.value.selectedCategoryId).isNull()
+    }
+
+    @Test
+    fun `switching merchants preserves only the fields edited by the user`() = runTest(mainDispatcher) {
+        val cafe = ManualEntrySuggestion("Cafe", "cafe", "12", TxType.EXPENSE, "food", 3)
+        val taxi = ManualEntrySuggestion("Taxi", "taxi", "30", TxType.EXPENSE, "travel", 2)
+        val vm = viewModel(AddFakeTransactionRepository())
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(cafe))
+        vm.onEvent(AddTransactionEvent.SetAmount("15"))
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(taxi))
+        assertThat(vm.state.value.amount).isEqualTo("15")
+        assertThat(vm.state.value.selectedCategoryId).isEqualTo("travel")
+
+        vm.onEvent(AddTransactionEvent.SelectCategory("work"))
+        vm.onEvent(AddTransactionEvent.ApplySuggestion(cafe))
+        assertThat(vm.state.value.amount).isEqualTo("15")
+        assertThat(vm.state.value.selectedCategoryId).isEqualTo("work")
+    }
+
+    @Test
+    fun `rapid save taps create only one transaction`() = runTest(mainDispatcher) {
+        val transactions = AddFakeTransactionRepository()
+        val vm = viewModel(transactions)
+        vm.onEvent(AddTransactionEvent.SetAmount("12"))
+        repeat(2) { vm.onEvent(AddTransactionEvent.Save) }
+        advanceUntilIdle()
+        assertThat(transactions.upserts).hasSize(1)
+    }
 
     private lateinit var mainDispatcher: TestDispatcher
 

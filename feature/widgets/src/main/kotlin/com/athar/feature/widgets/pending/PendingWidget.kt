@@ -6,43 +6,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.dp
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.background
+import androidx.glance.layout.*
+import com.athar.core.domain.model.Transaction
+import androidx.glance.GlanceId
+import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.layout.Box
-import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
-import androidx.glance.layout.padding
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
-import com.athar.core.domain.model.Transaction
-import com.athar.feature.widgets.WidgetLoad
-import com.athar.feature.widgets.WidgetRefreshSignal
-import com.athar.feature.widgets.loadWidgetState
-import com.athar.feature.widgets.widgetMoneyText
-import com.athar.feature.widgets.R
-import com.athar.feature.widgets.WidgetColors
-import com.athar.feature.widgets.WidgetDataLoader
-import com.athar.feature.widgets.appLaunchComponent
-import com.athar.feature.widgets.widgetLocaleContext
+import com.athar.feature.widgets.*
 
 class PendingWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -58,136 +41,92 @@ class PendingWidget : GlanceAppWidget() {
         val snapshot by produceState<WidgetLoad<WidgetDataLoader.PendingSnapshot>>(WidgetLoad.Loading, refreshToken) {
             value = loadWidgetState { WidgetDataLoader.loadPendingHead(context, max = 3) }
         }
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(WidgetColors.Parchment)
-                .padding(12.dp),
-        ) {
-            val s = (snapshot as? WidgetLoad.Ready)?.value
-            if (s == null) {
-                Text(
-                    text = context.getString(if (snapshot == WidgetLoad.Unavailable) R.string.widget_unavailable else R.string.widget_loading),
-                    style = TextStyle(color = ColorProvider(WidgetColors.Muted)),
-                    modifier = GlanceModifier.clickable(actionStartActivity(appLaunchComponent(context))),
-                )
+        val s = (snapshot as? WidgetLoad.Ready)?.value
+        if (s == null) {
+            WidgetStatus(context, snapshot == WidgetLoad.Loading)
+            return
+        }
+        val strings = context.widgetLocaleContext(s.localeTag)
+        val layout = widgetLayout(context, context.widgetsHidden(), "pending")
+        val title = if (layout.hidden) strings.getString(R.string.widget_pending_label)
+            else strings.getString(R.string.widget_pending_count, "\u2066${s.totalCount}\u2069")
+        Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_card))
+            .clickable(context.widgetOpen("pending")).padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(GlanceModifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                OrderedPair(strings, first = {
+                    Label(title, WidgetColors.Gold, 13, GlanceModifier.defaultWeight(), lines = 2)
+                }, last = { WidgetControls(strings, layout, "pending") })
+            }
+            if (layout.hidden || s.head.isEmpty() || layout.pendingRows == 0) {
+                val message = when {
+                    layout.hidden -> R.string.widget_hidden
+                    s.head.isEmpty() -> R.string.widget_pending_empty
+                    else -> R.string.widget_open
+                }
+                Box(GlanceModifier.fillMaxWidth().defaultWeight().background(ImageProvider(R.drawable.widget_surface)),
+                    contentAlignment = Alignment.Center) {
+                    Label(strings.getString(message), WidgetColors.Secondary, lines = 2)
+                }
             } else {
-                val strings = context.widgetLocaleContext(s.localeTag)
-                Column(modifier = GlanceModifier.fillMaxSize()) {
-                    Text(
-                        text = strings.getString(R.string.widget_pending_count, s.totalCount),
-                        style = TextStyle(
-                            color = if (s.totalCount > 0) ColorProvider(WidgetColors.Ember) else ColorProvider(WidgetColors.Muted),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        modifier = GlanceModifier.clickable(actionStartActivity(appLaunchComponent(context))),
-                    )
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-                    if (s.head.isEmpty()) {
-                        Text(
-                            text = strings.getString(R.string.widget_pending_empty),
-                            style = TextStyle(
-                                color = ColorProvider(WidgetColors.Muted),
-                                fontSize = 11.sp,
-                            ),
-                            modifier = GlanceModifier.clickable(actionStartActivity(appLaunchComponent(context))),
-                        )
-                    } else {
-                        s.head.forEach { tx ->
-                            PendingRow(context, strings, tx, s.localeTag)
-                        }
-                        if (s.totalCount > s.head.size) {
-                            Spacer(modifier = GlanceModifier.height(4.dp))
-                            Text(
-                                text = strings.getString(R.string.widget_pending_more, s.totalCount - s.head.size),
-                                style = TextStyle(
-                                    color = ColorProvider(WidgetColors.Muted),
-                                    fontSize = 11.sp,
-                                ),
-                                modifier = GlanceModifier.clickable(actionStartActivity(appLaunchComponent(context))),
-                            )
-                        }
-                    }
+                val visible = s.head.take(layout.pendingRows)
+                visible.forEach { tx ->
+                    PendingRow(strings, tx, s.localeTag, layout, GlanceModifier.fillMaxWidth().defaultWeight())
+                }
+                if (s.totalCount > visible.size && layout.usableHeight >= 88 + visible.size * 74) {
+                    Label(strings.getString(R.string.widget_pending_more, "\u2066${s.totalCount - visible.size}\u2069"),
+                        WidgetColors.Secondary, 12, GlanceModifier.padding(vertical = 4.dp))
                 }
             }
         }
     }
+}
 
-    @Composable
-    private fun PendingRow(context: Context, strings: Context, tx: Transaction, localeTag: String) {
-        Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp)) {
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                Text(
-                    text = tx.merchant.ifBlank { "?" },
-                    style = TextStyle(
-                        color = ColorProvider(WidgetColors.Ink),
-                        fontSize = 13.sp,
-                    ),
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .clickable(actionStartActivity(appLaunchComponent(context))),
-                )
-                Text(
-                    // Shared widget money copy: ISO code first, then the LTR-isolated Latin figure.
-                    text = widgetMoneyText(tx.amount, localeTag),
-                    style = TextStyle(
-                        color = ColorProvider(WidgetColors.Ember),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                )
-            }
-            Spacer(modifier = GlanceModifier.height(3.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                ActionText(
-                    text = strings.getString(R.string.widget_pending_confirm),
-                    color = WidgetColors.Olive,
-                    action = actionRunCallback<ConfirmPendingAction>(
-                        actionParametersOf(PendingWidgetActionParams.TransactionId to tx.id),
-                    ),
-                )
-                Spacer(modifier = GlanceModifier.width(6.dp))
-                ActionText(
-                    text = strings.getString(R.string.widget_pending_dismiss),
-                    color = WidgetColors.Ember,
-                    action = actionRunCallback<DismissPendingAction>(
-                        actionParametersOf(PendingWidgetActionParams.TransactionId to tx.id),
-                    ),
-                )
-                Spacer(modifier = GlanceModifier.width(6.dp))
-                ActionText(
-                    text = strings.getString(R.string.widget_pending_categorize),
-                    color = WidgetColors.Ink,
-                    action = actionStartActivity(appLaunchComponent(context)),
-                )
-            }
+@Composable
+private fun PendingRow(strings: Context, tx: Transaction, locale: String, layout: WidgetLayout, modifier: GlanceModifier) {
+    val params = actionParametersOf(PendingWidgetActionParams.TransactionId to tx.id)
+    val compact = layout.usableWidth < 260
+    Column(modifier.padding(vertical = 2.dp).background(ImageProvider(R.drawable.widget_surface))) {
+        Row(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            OrderedPair(strings, first = {
+                Label(tx.merchant.ifBlank { "—" }, WidgetColors.Ink, if (compact) 12 else 14,
+                    GlanceModifier.defaultWeight())
+            }, last = {
+                Label(widgetMoneyText(tx.amount, locale), WidgetColors.Gold, if (compact) 11 else 14)
+            })
+        }
+        Row(GlanceModifier.fillMaxWidth().height(48.dp)) {
+            val button = GlanceModifier.defaultWeight().height(48.dp)
+            OrderedPair(strings, first = {
+                Pill(button, strings.getString(R.string.widget_pending_confirm), R.drawable.widget_check,
+                    compact, actionRunCallback<ConfirmPendingAction>(params))
+            }, last = {
+                OrderedPair(strings, first = {
+                    Pill(button, strings.getString(R.string.widget_pending_categorize), R.drawable.widget_tag,
+                        compact, strings.widgetOpen("pending:${tx.id}"))
+                }, last = {
+                    Pill(button, strings.getString(R.string.widget_pending_dismiss), R.drawable.widget_close,
+                        compact, actionRunCallback<DismissPendingAction>(params))
+                })
+            })
         }
     }
+}
 
-    @Composable
-    private fun ActionText(
-        text: String,
-        color: androidx.compose.ui.graphics.Color,
-        action: Action,
-    ) {
-        Text(
-            text = text,
-            style = TextStyle(
-                color = ColorProvider(color),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            modifier = GlanceModifier
-                .background(WidgetColors.Surface)
-                .padding(horizontal = 5.dp, vertical = 3.dp)
-                .clickable(action),
-        )
+@Composable
+private fun Pill(modifier: GlanceModifier, label: String, icon: Int, compact: Boolean, action: Action) {
+    val confirm = icon == R.drawable.widget_check
+    Box(modifier.clickable(action), contentAlignment = Alignment.Center) {
+        Box(GlanceModifier.fillMaxWidth().padding(horizontal = 3.dp).height(34.dp)
+            .background(ImageProvider(if (confirm) R.drawable.widget_confirm else R.drawable.widget_secondary)),
+            contentAlignment = Alignment.Center) {
+            if (compact) Image(ImageProvider(icon), label, GlanceModifier.size(20.dp))
+            else Label(label, if (confirm) WidgetColors.Olive else WidgetColors.Ink, 12)
+        }
     }
 }
 
 class PendingWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = PendingWidget()
 }
-
-private val Int.sp get() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)

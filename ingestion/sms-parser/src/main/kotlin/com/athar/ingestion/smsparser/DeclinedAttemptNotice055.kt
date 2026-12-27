@@ -46,7 +46,7 @@ object DeclinedAttemptNotice055 {
 
     /** "Your payment failed" / "did not go through" / "could not be completed". */
     private val directRefusal = Regex(
-        """\b$eventNouns\s+(?:has\s+failed|failed|did\s+not\s+(?:complete|go\s+through)|could\s+not\s+be\s+completed)\b""",
+        """\b$eventNouns\s+(?:has\s+failed|failed|declined|denied|rejected|unsuccessful|did\s+not\s+(?:complete|go\s+through)|could\s+not\s+be\s+(?:completed|processed))\b""",
         options,
     )
 
@@ -56,14 +56,15 @@ object DeclinedAttemptNotice055 {
     )
 
     /** "تم رفض عملية الشراء" / "فشلت عملية الشراء". */
-    private val arabicVerbedRefusal = Regex("""(?:تم\s+رفض|فشلت?)\s+(?:العملية|عملية)""")
+    private val arabicVerbedRefusal = Regex("""(?:(?:تم\s+)?رفض|فشلت?|تعذر(?:\s+تنفيذ)?)\s+(?:العملية|عملية|الشراء|الدفع|السداد|التحويل)""")
 
     /** "لم تتم عملية الشراء" / "لم يتم الدفع". */
     private val arabicNotCompleted = Regex(
-        """لم\s+(?:تتم|يتم|تكتمل|يكتمل|تنجح|ينجح)\s+(?:العملية|عملية|الشراء|الدفع|السداد)""",
+        """لم\s+(?:تتم|يتم|تكتمل|يكتمل|تنجح|ينجح)\s+(?:العملية|عملية|الشراء|الدفع|السداد|خصم|تنفيذ|التحويل)""",
     )
 
     private val positives = listOf(
+        Regex("""^\s*(?:declined|failed|rejected)\s+$eventNouns\b""", options),
         passiveRefusal,
         negatedCompletion,
         directRefusal,
@@ -91,7 +92,7 @@ object DeclinedAttemptNotice055 {
     )
 
     /** A credit-limit cause alone does not certify a credited movement. */
-    private val creditLimit = Regex("""\bcredit\s+limit\b""", options)
+    private val creditLimit = Regex("""\b(?:credit\s+limit|(?:credit|debit)\s+card)\b""", options)
 
     /** Real movement vocabulary on any line blocks the notice classification. */
     private val separateMoney = Regex(
@@ -107,13 +108,16 @@ object DeclinedAttemptNotice055 {
     private val notificationField = Regex("""^\s*Notification\s*:""", options + RegexOption.MULTILINE)
     private val transactionField = Regex("""^\s*Transaction\s*:""", options + RegexOption.MULTILINE)
     private val refusedNotification = Regex(
-        """^\s*Notification\s*:\s*Declined\s+due\s+to\s+Insufficient\s+balance\.?\s*$""",
+        """^\s*Notification\s*:\s*Declined\s+due\s+to\s+Insufficient\s+(?:balance|funds?)\.?\s*$""",
         options + RegexOption.MULTILINE,
     )
     private val purchaseKind = Regex(
         """^\s*Transaction\s*:\s*(?:شراء(?:\s+عبر\s+\S+)?|(?:online\s+)?purchase|payment)\s*$""",
         options + RegexOption.MULTILINE,
     )
+
+    // The kind field on a refused attempt can itself look like a posted heading.
+    private val purchaseHeading = Regex("""^\s*(?:(?:online\s+|pos\s+)?purchase|شراء(?:\s+عبر\s+الإنترنت)?)\s*:?\s*$""", options)
 
     /** Sentence boundaries, but never the decimal point inside an amount. */
     private val clauseBreak = Regex("""(?<!\d)[.](?!\d)|[!?؟؛;]""")
@@ -124,6 +128,7 @@ object DeclinedAttemptNotice055 {
         val unquoted = quotedSegment.replace(normalized, " ")
         val hasProseRefusal = unquoted.lineSequence()
             .map { line -> merchantField.find(line)?.let { line.take(it.range.first) } ?: line }
+            .filterNot { it.trimEnd().endsWith('?') || it.trimEnd().endsWith('؟') }
             .flatMap { line -> clauseBreak.split(line).asSequence() }
             .filterNot { conditionalClause.containsMatchIn(it) }
             .any { clause -> positives.any { it.containsMatchIn(clause) } }
@@ -134,7 +139,7 @@ object DeclinedAttemptNotice055 {
         val moneyScan = negatedCompletionText.replace(normalized, " ")
         moneyScan.lineSequence().forEach { line ->
             if (separateMoney.containsMatchIn(creditLimit.replace(line, ""))) return false
-            if (BankPostedLanguage.evidence(line).support == PostingSupport.EXPLICIT_POSTED) return false
+            if (!purchaseHeading.matches(line) && BankPostedLanguage.evidence(line).support == PostingSupport.EXPLICIT_POSTED) return false
         }
         return true
     }

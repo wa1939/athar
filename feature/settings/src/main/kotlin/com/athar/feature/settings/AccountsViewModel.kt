@@ -91,6 +91,9 @@ class AccountsViewModel @Inject constructor(
     private val _errorDetail = MutableStateFlow<String?>(null)
     val errorDetail: StateFlow<String?> = _errorDetail.asStateFlow()
 
+    private val _saving = MutableStateFlow(false)
+    val saving: StateFlow<Boolean> = _saving.asStateFlow()
+
     fun add(
         name: String,
         type: AccountType,
@@ -98,12 +101,15 @@ class AccountsViewModel @Inject constructor(
         openingBalanceText: String,
         smsSendersText: String,
         notes: String,
+        onSaved: () -> Unit = {},
     ) {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) return
         val amountText = openingBalanceText.trim().ifEmpty { "0" }
         val opening = runCatching { Money.of(BigDecimal(amountText), currency) }.getOrNull() ?: return
 
+        if (_saving.value) return
+        _saving.value = true
         viewModelScope.launch {
             val now = clock.now()
             val nextSort = (balances.value.maxOfOrNull { it.account.sortOrder } ?: 0) + 1
@@ -121,14 +127,20 @@ class AccountsViewModel @Inject constructor(
                 updatedAt = now,
             )
             runCatching { repo.upsert(account) }
-                .onFailure { reportFailure(AccountError.SAVE_FAILED, "add(${account.name})", it) }
+                .also { _saving.value = false }
+                .onFailure { reportFailure(AccountError.SAVE_FAILED, "add", it) }
+                .onSuccess { onSaved() }
         }
     }
 
-    fun update(account: Account) {
+    fun update(account: Account, onSaved: () -> Unit = {}) {
+        if (_saving.value) return
+        _saving.value = true
         viewModelScope.launch {
             runCatching { repo.upsert(account) }
+                .also { _saving.value = false }
                 .onFailure { reportFailure(AccountError.UPDATE_FAILED, "update(${account.id})", it) }
+                .onSuccess { onSaved() }
         }
     }
 

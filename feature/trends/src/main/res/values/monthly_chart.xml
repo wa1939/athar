@@ -1,0 +1,7 @@
+<resources>
+    <string name="trends_chart_previous">الشهر السابق</string>
+    <string name="trends_chart_next">الشهر التالي</string>
+    <string name="trends_chart_hint">اضغط أو اسحب على الرسم لاختيار شهر</string>
+    <string name="trends_chart_empty">لا توجد مبالغ مسجّلة خلال هذه الأشهر</string>
+    <string name="trends_chart_open">عرض عمليات الشهر</string>
+</resources>

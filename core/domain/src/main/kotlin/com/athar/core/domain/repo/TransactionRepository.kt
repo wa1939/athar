@@ -5,6 +5,11 @@ import com.athar.core.domain.model.Transaction
 import com.athar.core.domain.model.TxStatus
 import kotlinx.coroutines.flow.Flow
 
+/** Narrow write capability for delayed decisions. Missing or already resolved rows return false. */
+fun interface PendingTransactionResolver {
+    suspend fun resolvePending(id: String, status: TxStatus): Boolean
+}
+
 /**
  * The public surface of the transaction data domain.
  *

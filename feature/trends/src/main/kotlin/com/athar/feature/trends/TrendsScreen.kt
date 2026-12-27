@@ -21,6 +21,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import com.athar.core.designsystem.component.AtharIcon
+import com.athar.core.designsystem.component.image
+import com.athar.core.designsystem.component.AtharMonthlyBar
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -41,16 +46,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.common.money.Money
 import com.athar.core.common.time.Period
-import com.athar.core.designsystem.component.AtharBarChart
 import com.athar.core.designsystem.component.AtharCard
 import com.athar.core.designsystem.component.AtharComparisonBars
 import com.athar.core.designsystem.component.AtharComparisonSlot
 import com.athar.core.designsystem.component.AtharEmptyState
-import com.athar.core.designsystem.component.AtharMonthlyChartWithLines
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import com.athar.core.designsystem.component.AtharNumber
-import com.athar.core.designsystem.component.AtharProportionBar
 import com.athar.core.designsystem.component.AtharSegment
-import com.athar.core.designsystem.component.AtharSegmentedControl
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.component.AtharTextField
 import com.athar.core.designsystem.theme.AtharTheme
@@ -94,21 +99,25 @@ private fun TrendsContent(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(theme.spacing.m),
-            verticalArrangement = Arrangement.spacedBy(theme.spacing.l),
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 128.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AtharText(text = stringResource(R.string.trends_overline), style = theme.typography.overline, color = theme.colors.muted)
-
-            AtharSegmentedControl(
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AtharText(
+                    stringResource(R.string.trends_overline), modifier = Modifier.weight(1f),
+                    style = theme.typography.display.copy(fontSize = 32.sp, lineHeight = 38.sp),
+                )
+                FilterBar(state = state, onOpenFilters = { showFilters = true }, onEvent = onEvent)
+            }
+            TrendsChoices(
                 segments = listOf(
                     AtharSegment(PeriodKey.WEEK, stringResource(R.string.trends_period_week)),
                     AtharSegment(PeriodKey.MONTH, stringResource(R.string.trends_period_month)),
                     AtharSegment(PeriodKey.MONTHS_3, stringResource(R.string.trends_period_months_3)),
                     AtharSegment(PeriodKey.YEAR, stringResource(R.string.trends_period_year)),
-                    AtharSegment(PeriodKey.MONTH_VS_PREVIOUS, stringResource(R.string.trends_period_vs_previous)),
                     AtharSegment(PeriodKey.CUSTOM, stringResource(R.string.trends_period_custom)),
                 ),
-                selected = state.periodKey,
+                selected = if (state.periodKey == PeriodKey.MONTH_VS_PREVIOUS) PeriodKey.MONTH else state.periodKey,
                 onSelect = {
                     if (it == PeriodKey.CUSTOM) showCustomRange = true
                     else onEvent(TrendsEvent.SelectPeriod(it))
@@ -123,66 +132,28 @@ private fun TrendsContent(
                 )
             }
 
-            FilterBar(state = state, onOpenFilters = { showFilters = true }, onEvent = onEvent)
-
             HeadlineNumbersCard(state = state, onEvent = onEvent)
+            var lens by rememberSaveable { mutableStateOf(SpendingView.Merchants) }
+            TrendsChoices(SpendingView.entries.map { AtharSegment(it, stringResource(it.label)) }, lens) { lens = it }
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            holder.SaveableStateProvider(lens.name) {
+                when (lens) {
+                    SpendingView.Monthly -> if (state.monthly.expense.isNotEmpty()) MonthlyDashboardCard(state, onEvent)
+                    SpendingView.Daily -> DailySpending(state, onEvent)
+                    SpendingView.Merchants -> MerchantSpending(state, onEvent)
+                    SpendingView.Categories -> {
+                        if (state.categories.isNotEmpty()) CategoryExplorer(state, onEvent)
+                        else if (!state.isLoading) AtharEmptyState(
+                            text = stringResource(R.string.trends_empty_text),
+                            subtle = stringResource(R.string.trends_empty_subtle),
+                        )
+                        if (state.categoryDeltas.isNotEmpty()) CategoryComparisonTable(state, onEvent)
+                    }
+                }
+            }
             IncomeExpenseSavingsCard(state = state, onEvent = onEvent)
-
-            // Answer the current spending question before the deeper comparison/dashboard sections.
-            // Category split (horizontal proportional bar — pie replacement).
-            if (state.categorySplit.isNotEmpty()) {
-                AtharCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-                        AtharText(text = stringResource(R.string.trends_section_category_split), style = theme.typography.headline)
-                        AtharProportionBar(
-                            segments = state.categorySplit.map { segment ->
-                                val resolved = bucketLabel(segment.key, segment.labelAr, segment.labelEn)
-                                segment.copy(labelAr = resolved, labelEn = resolved)
-                            },
-                            onSegmentClick = { key -> onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Bucket(key))) },
-                        )
-                    }
-                }
-            }
-
-            if (state.categories.isEmpty() && !state.isLoading) {
-                AtharEmptyState(
-                    text = stringResource(R.string.trends_empty_text),
-                    subtle = stringResource(R.string.trends_empty_subtle),
-                )
-            } else if (state.categories.isNotEmpty()) {
-                AtharCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-                        AtharText(text = stringResource(R.string.trends_section_top_categories), style = theme.typography.headline)
-                        AtharText(
-                            text = stringResource(R.string.trends_top_categories_hint),
-                            style = theme.typography.caption,
-                            color = theme.colors.muted,
-                        )
-                        AtharBarChart(
-                            items = state.categories.map { item ->
-                                val resolved = bucketLabel(item.key, item.labelAr, item.labelEn.orEmpty())
-                                item.copy(labelAr = resolved, labelEn = resolved)
-                            },
-                            modifier = Modifier.padding(top = theme.spacing.s),
-                            onItemClick = { key -> onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Bucket(key))) },
-                        )
-                    }
-                }
-            }
-
-            // Current vs comparison — like-for-like windows, explicitly labeled.
             PeriodComparisonCard(state = state, onEvent = onEvent)
-            if (state.categoryDeltas.isNotEmpty()) {
-                CategoryComparisonTable(state = state, onEvent = onEvent)
-            }
 
-            // TMOAP Dashboard parity — three monthly bar panels with target + average overlays.
-            if (state.monthly.expense.any { it.amount.amount.signum() > 0 } ||
-                state.monthly.income.any { it.amount.amount.signum() > 0 }
-            ) {
-                MonthlyDashboardCard(state = state, onEvent = onEvent)
-            }
         }
     }
 
@@ -222,12 +193,13 @@ private fun TrendsContent(
 }
 
 @Composable
-private fun bucketLabel(key: String, fallbackAr: String, fallbackEn: String = ""): String = when (key) {
+internal fun bucketLabel(key: String, fallbackAr: String, fallbackEn: String = ""): String = when (key) {
     UNCATEGORIZED_KEY -> stringResource(R.string.trends_uncategorized)
     OTHER_KEY -> stringResource(R.string.trends_other)
     // An orphaned (deleted) category id has no labels — show the calm localized
     // label, never the raw id.
-    else -> fallbackAr.ifBlank { fallbackEn }.ifBlank { stringResource(R.string.trends_unknown_category) }
+    else -> (if (currentUiLocale().language == "ar") fallbackAr.ifBlank { fallbackEn }
+        else fallbackEn.ifBlank { fallbackAr }).ifBlank { stringResource(R.string.trends_unknown_category) }
 }
 
 @Composable
@@ -301,7 +273,7 @@ private fun TailNote(state: TrendsState) {
     AtharText(
         text = stringResource(R.string.trends_comparison_tail_excluded, matchedEnd),
         style = theme.typography.caption,
-        color = theme.colors.dust,
+        color = theme.colors.goldInk,
     )
 }
 
@@ -309,6 +281,36 @@ private fun TailNote(state: TrendsState) {
 private fun rangeErrorText(error: TrendsRangeError): String = when (error) {
     TrendsRangeError.END_BEFORE_START -> stringResource(R.string.trends_error_start_before_end)
     TrendsRangeError.START_IN_FUTURE -> stringResource(R.string.trends_error_future_start)
+}
+
+/** Wrap longer selectors at larger accessibility text sizes. */
+@Composable
+internal fun <T> TrendsChoices(segments: List<AtharSegment<T>>, selected: T, onSelect: (T) -> Unit) {
+    val theme = AtharTheme
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    val columns = if (!largeText) 5 else if (segments.size == 4) 2 else 3
+    Column(
+        Modifier.fillMaxWidth().selectableGroup().background(theme.colors.surface3, RoundedCornerShape(26.dp))
+            .padding(4.dp),
+    ) {
+        segments.chunked(columns).forEach { group ->
+            Row(Modifier.fillMaxWidth()) {
+                group.forEach { segment ->
+                    val active = segment.value == selected
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                            .background(if (active) theme.colors.surface else theme.colors.surface3)
+                            .selectable(active, role = Role.RadioButton) { onSelect(segment.value) }
+                            .heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AtharText(segment.labelAr, style = theme.typography.caption, textAlign = TextAlign.Center,
+                            color = if (active) theme.colors.goldInk else theme.colors.ink)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -324,7 +326,7 @@ private fun FilterBar(
         (if (filters.categoryId != null) 1 else 0) +
         (if (filters.merchantQuery != null) 1 else 0)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
     ) {
@@ -335,34 +337,34 @@ private fun FilterBar(
         }
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(theme.spacing.m))
+                .clip(RoundedCornerShape(50))
                 .background(if (activeCount == 0) theme.colors.surface else theme.colors.ember.copy(alpha = 0.12f))
                 .clickable(role = Role.Button, onClickLabel = label) { onOpenFilters() }
-                .padding(horizontal = theme.spacing.m, vertical = theme.spacing.s)
+                .padding(horizontal = theme.spacing.m)
                 .heightIn(min = 48.dp),
             contentAlignment = Alignment.Center,
         ) {
             AtharText(
                 text = label,
                 style = theme.typography.caption,
-                color = if (activeCount == 0) theme.colors.ink else theme.colors.ember,
+                color = if (activeCount == 0) theme.colors.ink else theme.colors.goldInk,
             )
         }
         if (activeCount > 0) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(theme.spacing.m))
+                    .clip(RoundedCornerShape(50))
                     .clickable(role = Role.Button, onClickLabel = stringResource(R.string.trends_filters_clear)) {
                         onEvent(TrendsEvent.ClearFilters)
                     }
-                    .padding(horizontal = theme.spacing.s, vertical = theme.spacing.s)
+                    .padding(horizontal = theme.spacing.s)
                     .heightIn(min = 48.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 AtharText(
                     text = stringResource(R.string.trends_filters_clear),
                     style = theme.typography.caption,
-                    color = theme.colors.ember,
+                    color = theme.colors.goldInk,
                 )
             }
         }
@@ -377,97 +379,31 @@ private fun HeadlineNumbersCard(
     val theme = AtharTheme
     AtharCard {
         Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.trends_open_evidence),
-                    ) { onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Headline(TrendsMetric.EXPENSE))) },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-                    AtharText(text = stringResource(R.string.trends_label_expense), style = theme.typography.caption, color = theme.colors.muted)
-                    AtharNumber(money = state.totalExpense, landmark = true)
-                    AtharText(
-                        text = stringResource(R.string.trends_open_evidence),
-                        style = theme.typography.caption,
-                        color = theme.colors.ember,
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.trends_open_evidence),
-                    ) { onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.HeadlineComparison(TrendsMetric.EXPENSE))) },
-            ) {
-                val delta = state.expenseDelta
-                val pct = state.expenseDeltaPercent
-                if (delta == null) {
-                    AtharText(
-                        text = stringResource(R.string.trends_no_comparison),
-                        style = theme.typography.caption,
-                        color = theme.colors.muted,
-                    )
-                } else {
-                    if (pct == null) {
-                        // Zero baseline: absolute change only, never a fabricated percentage.
-                        AtharText(
-                            text = stringResource(R.string.trends_zero_baseline),
-                            style = theme.typography.caption,
-                            color = theme.colors.muted,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        val isOver = delta.isPositive()
-                        val color = if (isOver) theme.colors.ember else theme.colors.olive
-                        val arrow = if (isOver) "↑" else "↓"
-                        // WM071: locale digits/grouping; non-finite is withheld like a zero baseline.
-                        val absPct = TrendsPercentage071.magnitudeToken(kotlin.math.abs(pct), currentUiLocale())
-                        if (absPct != null) {
-                            AtharText(text = "$arrow $absPct", style = theme.typography.headline, color = color)
-                        }
-                    }
-                    AtharText(
-                        text = comparisonLabel(state),
-                        style = theme.typography.caption,
-                        color = theme.colors.muted,
-                    )
-                }
+            if (state.pace != null) {
+                PaceChart(state.pace, onEvent)
+            } else if (!state.isLoading) {
+                AtharText(periodLabel(state.period), style = theme.typography.headline)
+                AtharNumber(state.totalExpense, landmark = true)
             }
             TailNote(state)
             state.customRangeError?.let {
-                AtharText(text = rangeErrorText(it), style = theme.typography.caption, color = theme.colors.dust)
+                AtharText(text = rangeErrorText(it), style = theme.typography.caption, color = theme.colors.goldInk)
             }
             state.comparisonRangeError?.let {
-                AtharText(text = rangeErrorText(it), style = theme.typography.caption, color = theme.colors.dust)
+                AtharText(text = rangeErrorText(it), style = theme.typography.caption, color = theme.colors.goldInk)
             }
             if (state.futureRange) {
                 AtharText(
                     text = stringResource(R.string.trends_future_range_note),
                     style = theme.typography.caption,
-                    color = theme.colors.dust,
+                    color = theme.colors.goldInk,
                 )
-            }
-            state.expensePercentOfIncome?.let { pct ->
-                TrendsPercentage071.number(pct, currentUiLocale())?.let { text ->
-                    AtharText(
-                        text = stringResource(R.string.trends_expense_percent_of_income, text),
-                        style = theme.typography.caption,
-                        color = theme.colors.muted,
-                    )
-                }
             }
             if (state.mixedCurrency) {
                 AtharText(
                     text = stringResource(R.string.trends_mixed_currency_note),
                     style = theme.typography.caption,
-                    color = theme.colors.dust,
+                    color = theme.colors.goldInk,
                 )
             }
             if (state.currencyOverride != null) {
@@ -489,26 +425,40 @@ private fun IncomeExpenseSavingsCard(
     val theme = AtharTheme
     AtharCard {
         Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-            AtharText(text = stringResource(R.string.trends_income_expense_savings), style = theme.typography.headline)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MetricColumn(
-                    label = stringResource(R.string.trends_label_income),
-                    money = state.totalIncome,
-                    color = theme.colors.olive,
-                    onClickLabel = stringResource(R.string.trends_open_evidence),
-                ) { onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Headline(TrendsMetric.INCOME))) }
-                MetricColumn(
-                    label = stringResource(R.string.trends_label_expense),
-                    money = state.totalExpense,
-                    color = theme.colors.ember,
-                    onClickLabel = stringResource(R.string.trends_open_evidence),
-                ) { onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Headline(TrendsMetric.EXPENSE))) }
-                MetricColumn(
-                    label = stringResource(R.string.trends_label_savings),
-                    money = state.savings,
-                    color = if (state.savings.isNegative()) theme.colors.ember else theme.colors.olive,
-                    onClickLabel = stringResource(R.string.trends_open_evidence),
-                ) { onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Headline(TrendsMetric.SAVINGS))) }
+            AtharText(text = stringResource(R.string.pace_summary), style = theme.typography.headline)
+            AtharText(periodLabel(state.period), style = theme.typography.caption, color = theme.colors.muted)
+            TrendsMetric.entries.forEach { metric ->
+                val amount = when (metric) {
+                    TrendsMetric.INCOME -> state.totalIncome
+                    TrendsMetric.EXPENSE -> state.totalExpense
+                    TrendsMetric.SAVINGS -> state.savings
+                }
+                val tone = when (metric) {
+                    TrendsMetric.INCOME -> theme.colors.olive
+                    TrendsMetric.EXPENSE -> theme.colors.goldInk
+                    TrendsMetric.SAVINGS -> theme.colors.ink
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable(
+                        role = Role.Button, onClickLabel = stringResource(R.string.trends_open_evidence),
+                    ) { onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.Headline(metric))) }
+                        .heightIn(min = 56.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AtharText(metricTitle(metric), modifier = Modifier.weight(1f))
+                    AtharNumber(amount, color = tone, modifier = Modifier.weight(2f, fill = false))
+                    Icon(AtharIcon.ChevronForward.image, null, tint = theme.colors.muted)
+                }
+            }
+            state.expensePercentOfIncome?.let { pct ->
+                TrendsPercentage071.number(pct, currentUiLocale())?.let { text ->
+                    AtharText(
+                        text = stringResource(R.string.trends_expense_percent_of_income, text),
+                        style = theme.typography.caption,
+                        color = theme.colors.muted,
+                    )
+                }
             }
             state.savingsRate?.let { rate ->
                 TrendsPercentage071.number(rate, currentUiLocale())?.let { text ->
@@ -519,27 +469,6 @@ private fun IncomeExpenseSavingsCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MetricColumn(
-    label: String,
-    money: Money,
-    color: androidx.compose.ui.graphics.Color,
-    onClickLabel: String,
-    onClick: () -> Unit,
-) {
-    val theme = AtharTheme
-    Box(
-        modifier = Modifier
-            .clickable(role = Role.Button, onClickLabel = onClickLabel) { onClick() }
-            .heightIn(min = 48.dp),
-    ) {
-        Column {
-            AtharText(text = label, style = theme.typography.caption, color = theme.colors.muted)
-            AtharNumber(money = money, color = color)
         }
     }
 }
@@ -630,7 +559,7 @@ private fun DeltaRow(
     val color = when {
         value.isZero() -> theme.colors.muted
         isGood -> theme.colors.olive
-        else -> theme.colors.ember
+        else -> theme.colors.goldInk
     }
     val sign = when {
         value.isZero() -> "·"
@@ -663,96 +592,59 @@ private fun MonthlyDashboardCard(
 ) {
     val theme = AtharTheme
     val m = state.monthly
+    var metric by rememberSaveable { mutableStateOf(TrendsMetric.EXPENSE) }
     AtharCard {
-        Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.l)) {
-            AtharText(text = stringResource(R.string.trends_last_12_months), style = theme.typography.headline)
-            MonthlyPanel(
-                title = stringResource(R.string.trends_monthly_income),
-                bars = m.income,
-                color = theme.colors.olive,
-                target = m.targetIncome,
-                targetVariance = m.incomeTargetVariance,
-                average = m.averageIncome,
-                metric = TrendsMetric.INCOME,
-                onMonthClick = { month -> onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.MonthBar(month, TrendsMetric.INCOME))) },
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AtharText(stringResource(R.string.trends_last_12_months), style = theme.typography.subtitle)
+            TrendsChoices(TrendsMetric.entries.map { AtharSegment(it, metricTitle(it)) }, metric) { metric = it }
+            // One composition slot keeps an explicitly chosen month when comparing metrics.
+            val series = when (metric) {
+                TrendsMetric.INCOME -> MonthlyPanel(m.income, theme.colors.olive, m.averageIncome,
+                    m.targetIncome, m.incomeTargetVariance)
+                TrendsMetric.EXPENSE -> MonthlyPanel(m.expense, theme.colors.ember, m.averageExpense,
+                    m.targetExpense, m.expenseTargetVariance)
+                TrendsMetric.SAVINGS -> MonthlyPanel(m.savings, theme.colors.ink, m.averageSavings,
+                    m.targetSavings, m.savingsTargetVariance)
+            }
+            TrendsMonthExplorer(
+                bars = series.bars,
+                barColor = series.color,
+                targetLine = series.target,
+                averageLine = series.average,
+                onOpen = { month -> onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.MonthBar(month, metric))) },
             )
-            MonthlyPanel(
-                title = stringResource(R.string.trends_monthly_expense),
-                bars = m.expense,
-                color = theme.colors.ember,
-                target = m.targetExpense,
-                targetVariance = m.expenseTargetVariance,
-                average = m.averageExpense,
-                metric = TrendsMetric.EXPENSE,
-                onMonthClick = { month -> onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.MonthBar(month, TrendsMetric.EXPENSE))) },
-            )
-            MonthlyPanel(
-                title = stringResource(R.string.trends_monthly_savings),
-                bars = m.savings,
-                color = theme.colors.ink,
-                target = m.targetSavings,
-                targetVariance = m.savingsTargetVariance,
-                average = m.averageSavings,
-                metric = TrendsMetric.SAVINGS,
-                onMonthClick = { month -> onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.MonthBar(month, TrendsMetric.SAVINGS))) },
-            )
+            MonthlyStat(stringResource(R.string.trends_monthly_average), series.average, theme.colors.ink)
+            series.target?.let { MonthlyStat(stringResource(R.string.trends_target), it, theme.colors.ink) }
+            series.variance?.let { variance ->
+                val sign = if (variance.isPositive()) "+" else if (variance.isNegative()) "−" else "·"
+                val tone = when {
+                    variance.isZero() -> theme.colors.muted
+                    variance.isPositive() == (metric == TrendsMetric.EXPENSE) -> theme.colors.goldInk
+                    else -> theme.colors.olive
+                }
+                MonthlyStat(
+                    stringResource(R.string.trends_variance_average_vs_target, sign),
+                    if (variance.isNegative()) -variance else variance, tone,
+                )
+            }
         }
     }
 }
 
+private data class MonthlyPanel(
+    val bars: List<AtharMonthlyBar>,
+    val color: Color,
+    val average: Money,
+    val target: Money?,
+    val variance: Money?,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MonthlyPanel(
-    title: String,
-    bars: List<com.athar.core.designsystem.component.AtharMonthlyBar>,
-    color: androidx.compose.ui.graphics.Color,
-    target: Money?,
-    /** Exact 12-month-average vs target gap, computed purely on the state. */
-    targetVariance: Money?,
-    average: Money,
-    metric: TrendsMetric,
-    onMonthClick: (YearMonth) -> Unit,
-) {
-    val theme = AtharTheme
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-        AtharText(text = title, style = theme.typography.body)
-        AtharMonthlyChartWithLines(
-            bars = bars,
-            barColor = color,
-            targetLine = target,
-            averageLine = average,
-            onBarClick = onMonthClick,
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                AtharText(text = stringResource(R.string.trends_monthly_average), style = theme.typography.caption, color = theme.colors.muted)
-                AtharNumber(money = average)
-            }
-            target?.let {
-                Column(horizontalAlignment = Alignment.End) {
-                    AtharText(text = stringResource(R.string.trends_target), style = theme.typography.caption, color = theme.colors.muted)
-                    AtharNumber(money = it, color = theme.colors.muted)
-                    // The variance is explicitly the 12-month average against the target —
-                    // never presented as a single-month actual.
-                    targetVariance?.let { variance ->
-                        val sign = if (variance.isPositive()) "+" else if (variance.isNegative()) "−" else "·"
-                        val abs = if (variance.isNegative()) -variance else variance
-                        val varColor = when {
-                            variance.isZero() -> theme.colors.muted
-                            metric == TrendsMetric.EXPENSE -> if (variance.isPositive()) theme.colors.ember else theme.colors.olive
-                            else -> if (variance.isPositive()) theme.colors.olive else theme.colors.ember
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AtharText(
-                                text = stringResource(R.string.trends_variance_average_vs_target, sign),
-                                style = theme.typography.caption,
-                                color = varColor,
-                            )
-                            AtharNumber(money = abs, color = varColor)
-                        }
-                    }
-                }
-            }
-        }
+private fun MonthlyStat(label: String, amount: Money, tone: Color) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        AtharText(label, style = AtharTheme.typography.caption, color = AtharTheme.colors.muted)
+        AtharNumber(amount, color = tone)
     }
 }
 
@@ -793,7 +685,7 @@ private fun CategoryComparisonTable(
                         AtharNumber(money = row.currentTotal)
                         val delta = row.deltaAmount
                         val deltaColor = when {
-                            delta.isPositive() -> theme.colors.ember
+                            delta.isPositive() -> theme.colors.goldInk
                             delta.isNegative() -> theme.colors.olive
                             else -> theme.colors.muted
                         }
@@ -837,7 +729,7 @@ private fun CustomRangeBanner(start: LocalDate, end: LocalDate, onEdit: () -> Un
             color = theme.colors.muted,
             modifier = Modifier.weight(1f),
         )
-        AtharText(text = stringResource(R.string.trends_custom_range_edit), style = theme.typography.caption, color = theme.colors.ember)
+        AtharText(text = stringResource(R.string.trends_custom_range_edit), style = theme.typography.caption, color = theme.colors.goldInk)
     }
 }
 
@@ -885,7 +777,7 @@ private fun CustomRangePickerSheet(
             }
             SheetActionButton(
                 label = stringResource(R.string.trends_action_apply),
-                containerColor = theme.colors.ember,
+                containerColor = theme.colors.ink,
                 contentColor = theme.colors.parchment,
             ) {
                 val s = runCatching { LocalDate.parse(startText.trim()) }.getOrNull()
@@ -912,11 +804,11 @@ private fun SheetActionButton(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .clip(RoundedCornerShape(50))
             .background(containerColor)
             .clickable(role = Role.Button, onClickLabel = label) { onClick() }
-            .padding(theme.spacing.m)
-            .heightIn(min = 48.dp),
+            .heightIn(min = 50.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         AtharText(text = label, style = theme.typography.headline, color = contentColor)
@@ -940,6 +832,11 @@ private fun EvidenceContext(state: TrendsState, evidence: TrendsEvidenceState) {
         }
         when (val request = evidence.request) {
             // The drilled month itself — never the unrelated top-level period.
+            is TrendsEvidenceRequest.Day -> ContextLine(request.date.toString())
+            is TrendsEvidenceRequest.Shop -> {
+                ContextLine(evidence.transactions.firstOrNull()?.merchant.orEmpty().ifBlank { stringResource(R.string.lens_unknown) })
+                ContextLine(periodLabel(state.period))
+            }
             is TrendsEvidenceRequest.MonthBar -> ContextLine(
                 stringResource(R.string.trends_evidence_context_period, periodLabel(Period.Month(request.month))),
             )
@@ -947,7 +844,12 @@ private fun EvidenceContext(state: TrendsState, evidence: TrendsEvidenceState) {
                 stringResource(R.string.trends_evidence_context_period, periodLabel(Period.Month(request.month))),
             )
             // Comparison drilldowns name BOTH exact windows instead of the top-level period.
+            is TrendsEvidenceRequest.Pace,
             is TrendsEvidenceRequest.HeadlineComparison, is TrendsEvidenceRequest.CategoryComparison -> {
+                if (request is TrendsEvidenceRequest.Pace && request.merchant != null) {
+                    val row = evidence.transactions.firstOrNull() ?: evidence.comparison?.priorRows?.firstOrNull()
+                    ContextLine(row?.merchant.orEmpty().ifBlank { stringResource(R.string.lens_unknown) })
+                }
                 ContextLine(stringResource(R.string.trends_evidence_context_period, periodLabel(evidence.comparison?.currentWindow)))
                 ContextLine(stringResource(R.string.trends_evidence_context_period, periodLabel(evidence.comparison?.priorWindow)))
             }
@@ -972,7 +874,7 @@ private fun ContextLine(text: String, emphasized: Boolean = false) {
     AtharText(
         text = text,
         style = theme.typography.caption,
-        color = if (emphasized) theme.colors.dust else theme.colors.muted,
+        color = if (emphasized) theme.colors.goldInk else theme.colors.muted,
     )
 }
 
@@ -992,7 +894,7 @@ private fun EvidenceSheet(
         contentColor = theme.colors.ink,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(theme.spacing.m),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
             Row(
@@ -1016,7 +918,7 @@ private fun EvidenceSheet(
                         AtharText(
                             text = stringResource(R.string.trends_evidence_back),
                             style = theme.typography.caption,
-                            color = theme.colors.ember,
+                            color = theme.colors.goldInk,
                         )
                     }
                 }
@@ -1039,7 +941,7 @@ private fun EvidenceSheet(
                     AtharText(
                         text = stringResource(R.string.trends_action_close),
                         style = theme.typography.caption,
-                        color = theme.colors.ember,
+                        color = theme.colors.goldInk,
                     )
                 }
             }
@@ -1047,14 +949,14 @@ private fun EvidenceSheet(
             EvidenceContext(state, evidence)
 
             evidence.monthlyBars?.let { bars ->
-                AtharMonthlyChartWithLines(
+                TrendsMonthExplorer(
                     bars = bars,
                     barColor = theme.colors.ember,
                     targetLine = evidence.monthlyTarget,
                     averageLine = null,
-                    // A month tap drills into exactly that bucket ∩ month — Other and
+                    // The selected month action drills into exactly that bucket ∩ month — Other and
                     // Uncategorized included, via the same frozen membership rule.
-                    onBarClick = when (val request = evidence.request) {
+                    onOpen = when (val request = evidence.request) {
                         is TrendsEvidenceRequest.Bucket -> { ym: YearMonth ->
                             onEvent(TrendsEvent.OpenEvidence(TrendsEvidenceRequest.MonthInBucket(ym, request.key)))
                         }
@@ -1081,7 +983,7 @@ private fun EvidenceSheet(
                         AtharText(
                             text = stringResource(R.string.trends_filters_clear),
                             style = theme.typography.caption,
-                            color = theme.colors.ember,
+                            color = theme.colors.goldInk,
                         )
                     }
                 }
@@ -1176,7 +1078,7 @@ private fun filtersSummary(state: TrendsState): String {
             val resolved = when (val id = filters.categoryId) {
                 UNCATEGORIZED_KEY -> stringResource(R.string.trends_uncategorized)
                 else -> state.filterCategoryOptions.firstOrNull { it.id == id }
-                    ?.let { it.labelAr.ifBlank { it.labelEn } }?.takeIf { it.isNotBlank() }
+                    ?.let { bucketLabel(it.id, it.labelAr, it.labelEn) }?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.trends_unknown_category)
             }
             add(resolved)
@@ -1195,7 +1097,7 @@ private fun EvidenceRow(
     val theme = AtharTheme
     val categoryLabel = when (val id = transaction.categoryId) {
         null -> stringResource(R.string.trends_uncategorized)
-        else -> evidence.categoryLabels[id]?.let { (ar, en) -> ar.ifBlank { en } }?.takeIf { it.isNotBlank() }
+        else -> evidence.categoryLabels[id]?.let { (ar, en) -> bucketLabel(id, ar, en) }?.takeIf { it.isNotBlank() }
             ?: stringResource(R.string.trends_unknown_category)
     }
     Column(
@@ -1260,7 +1162,7 @@ private fun TransactionDetailSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val categoryLabel = when (val id = transaction.categoryId) {
         null -> stringResource(R.string.trends_uncategorized)
-        else -> categoryLabels[id]?.let { (ar, en) -> ar.ifBlank { en } }?.takeIf { it.isNotBlank() }
+        else -> categoryLabels[id]?.let { (ar, en) -> bucketLabel(id, ar, en) }?.takeIf { it.isNotBlank() }
             ?: stringResource(R.string.trends_unknown_category)
     }
     ModalBottomSheet(
@@ -1417,7 +1319,7 @@ private fun FiltersSheet(
                     state.filterCategoryOptions.forEach { option ->
                         val label = when (option.id) {
                             UNCATEGORIZED_KEY -> stringResource(R.string.trends_uncategorized)
-                            else -> option.labelAr.ifBlank { option.labelEn }
+                            else -> bucketLabel(option.id, option.labelAr, option.labelEn)
                                 .ifBlank { stringResource(R.string.trends_unknown_category) }
                         }
                         FilterChip48(
@@ -1495,7 +1397,7 @@ private fun FiltersSheet(
                 Box(modifier = Modifier.weight(1f)) {
                     SheetActionButton(
                         label = stringResource(R.string.trends_action_apply),
-                        containerColor = theme.colors.ember,
+                        containerColor = theme.colors.ink,
                         contentColor = theme.colors.parchment,
                     ) { onDismiss() }
                 }
@@ -1537,7 +1439,7 @@ private fun FilterChip48(
         AtharText(
             text = label,
             style = theme.typography.caption,
-            color = if (selected) theme.colors.ember else theme.colors.ink,
+            color = if (selected) theme.colors.goldInk else theme.colors.ink,
         )
     }
 }

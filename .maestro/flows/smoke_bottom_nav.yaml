@@ -3,7 +3,13 @@
 appId: com.athar.personal.debug
 ---
 - launchApp:
-    clearState: true
+    clearState: false
+- runFlow:
+    when:
+      visible: "أثر."
+    commands:
+      - tapOn: "التالي"
+      - tapOn: "البدء بالإدخال اليدوي"
 - waitForAnimationToEnd
 - assertVisible:
     text: "اليوم"

@@ -1,0 +1,21 @@
+<resources>
+    <string name="pace_title">Cumulative spending</string>
+    <string name="pace_step">Day %1$s of %2$s</string>
+    <string name="pace_next">Next day</string>
+    <string name="pace_prev">Previous day</string>
+    <string name="pace_current">Current</string>
+    <string name="pace_previous">Previous</string>
+    <string name="pace_change">Largest change</string>
+    <string name="pace_same">No change</string>
+    <string name="pace_more">Higher by %1$s</string>
+    <string name="pace_less">Lower by %1$s</string>
+    <string name="pace_frequency">%1$s transactions · %2$s active days</string>
+    <string name="pace_recent">Latest spending days</string>
+    <string name="pace_compare">Compare transactions</string>
+    <string name="pace_summary">Cash flow</string>
+    <string name="pace_details">Merchant details</string>
+    <string name="pace_hint">Tap or drag to compare running totals</string>
+    <string name="pace_windows">First %1$s days of each period</string>
+    <string name="pace_empty">No spending in either period</string>
+    <string name="pace_full">All merchants for the full period</string>
+</resources>

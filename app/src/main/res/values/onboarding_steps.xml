@@ -1,0 +1,15 @@
+<resources>
+    <string name="setup_step">الخطوة %1$s من %2$s</string>
+    <string name="setup_manual">البدء بالإدخال اليدوي</string>
+    <string name="setup_intro">سجّل مصروفاتك واعرف أين يذهب مالك.</string>
+    <string name="setup_how">ابدأ يدويًا، أو اختر طريقة لإضافة عملياتك. يمكنك تغييرها لاحقًا من الإعدادات.</string>
+    <string name="setup_skip">تخطّي الرسائل</string>
+    <string name="setup_options">خيارات الإعداد</string>
+    <string name="setup_optional">اختياري</string>
+    <string name="setup_confirm">إضافة العمليات الآن؟</string>
+    <string name="setup_review">سيضيف أثر الصفوف الصالحة مباشرة. لمراجعتها أولًا، ألغِ الاستيراد واذهب إلى الإعدادات ← الاستيراد والتصدير بعد البدء.</string>
+    <string name="setup_cancel">إلغاء</string>
+    <string name="setup_failure">تعذّر الاستيراد. تحقق من الملف أو جرّب ملفًا آخر.</string>
+    <string name="setup_sms">يعالج أثر الرسائل على جهازك لتسجيل العمليات المصرفية. يمكنك مراجعة نصوص الرسائل في سجل الرسائل وإلغاء الإذن من إعدادات الجهاز.</string>
+    <string name="setup_save_failed">تعذّر حفظ الإعدادات. حاول مجددًا.</string>
+</resources>

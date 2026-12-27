@@ -1,0 +1,9 @@
+<resources>
+    <string name="queue_installment">تحقق من مبلغ القسط. قد يكون الرقم معرّف التمويل.</string>
+    <string name="queue_suggested">اقتراحات التصنيف</string>
+    <string name="queue_declines">مرفوضة</string>
+    <string name="queue_refunds">مستردّة</string>
+    <string name="queue_notices">تنبيهات</string>
+    <string name="queue_amounts">تحقق من المبلغ</string>
+    <string name="queue_reset">مسح البحث والفلاتر</string>
+</resources>

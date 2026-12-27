@@ -6,6 +6,7 @@ import com.athar.ingestion.smsparser.BankTemplate
 import com.athar.ingestion.smsparser.Normalize
 import com.athar.ingestion.smsparser.ParseResult
 import com.athar.ingestion.smsparser.SenderMatcher
+import com.athar.ingestion.smsparser.SmsMoney
 import com.athar.ingestion.smsparser.parseSmsDate
 import kotlinx.datetime.Instant
 import java.math.BigDecimal
@@ -113,18 +114,18 @@ class AlRajhiReverseTemplate : BankTemplate {
     override val senderMatcher: SenderMatcher = AL_RAJHI_SENDERS_REAL
 
     private val header = Regex("""^Reverse\s+Transaction\s*$""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
-    private val amountLine = Regex("""^Amount\s*:\s*(?:SAR\s+|SR\s+)?(${NUM_RE.pattern})(?:\s*SAR|\s*SR)?""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
+    private val amountLine = Regex("""^Amount\s*:[ \t]*""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
     private val atLine = Regex("""^At\s*:\s*([^\n\r]+)$""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
 
     override fun tryParse(body: String, receivedAt: Instant): ParseResult {
         val n = Normalize.digits(body)
         if (!header.containsMatchIn(n)) return ParseResult.Failed("not Reverse Transaction", listOf(id))
-        val amount = amountLine.find(n)?.groupValues?.get(1)?.let(::parseAmount)
+        val amount = amountLine.find(n)?.let { SmsMoney.literalAt(n, it.range.last + 1) }
             ?: return ParseResult.Failed("amount not found", listOf(id))
         val merchant = atLine.find(n)?.groupValues?.get(1)?.trim()
         return ParseResult.Success(
             type = TxType.INCOME,
-            amount = Money.of(amount),
+            amount = amount,
             merchant = merchant,
             counterparty = null,
             balanceAfter = null,

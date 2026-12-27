@@ -768,6 +768,9 @@ private class FakeTransactionDao(
 
     override suspend fun setStatus(id: String, status: String, now: Instant) = Unit
 
+    override suspend fun resolvePending(id: String, status: String, now: Instant): Int =
+        error("Write operations are not supported by this read-only suggestion fake")
+
     override fun observeBalancesByAccount(): Flow<List<AccountBalanceRow>> = flowOf(emptyList())
 }
 

@@ -67,13 +67,18 @@ fun SettingsMessagesScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val smsLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { results -> smsGranted = results.values.all { it } }
+    var permissionDenied by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val smsLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
+        smsGranted = hasSmsPermissions(context)
+        permissionDenied = !smsGranted
+    }
     val backfill by viewModel.backfillProgress.collectAsStateWithLifecycle()
     val pendingCount by viewModel.pendingCount.collectAsStateWithLifecycle()
     val rescanStatus by viewModel.rescanStatus.collectAsStateWithLifecycle()
     val recoverStatus by viewModel.recoverStatus.collectAsStateWithLifecycle()
     val recordingEnabled by viewModel.recordingEnabled.collectAsStateWithLifecycle()
     val recordingWriteFailed by viewModel.recordingWriteFailed.collectAsStateWithLifecycle()
+    var showRecovery by remember { mutableStateOf(false) }
     var showRescanConfirm by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -82,19 +87,25 @@ fun SettingsMessagesScreen(
         BackfillProgress.Idle -> stringResource(R.string.settings_backfill_body)
         is BackfillProgress.Running -> stringResource(R.string.settings_backfill_running, p.scanned)
         is BackfillProgress.Done -> stringResource(R.string.settings_backfill_done, p.scanned, p.sentToPipeline)
-        is BackfillProgress.Failed -> stringResource(R.string.settings_backfill_failed, p.reason)
+        is BackfillProgress.Failed -> stringResource(R.string.settings_maintenance_error)
     }
     val rescanWorking = rescanStatus is RescanStatus.Working
     val rescanDone = rescanStatus as? RescanStatus.Done
+    val failure = rescanStatus as? RescanStatus.Failed
     val rescanSubtitle = when {
+        failure != null -> failure.cleared?.let { stringResource(R.string.settings_rescan_partial, it) }
+            ?: stringResource(R.string.settings_maintenance_error)
+        pendingCount < 0 -> stringResource(R.string.settings_status_working)
         rescanWorking -> stringResource(R.string.settings_rescan_working)
         rescanDone != null -> stringResource(R.string.settings_rescan_done, rescanDone.clearedPending)
         else -> stringResource(R.string.settings_rescan_pending_count, pendingCount)
     }
     val recoverWorking = recoverStatus is RecoverStatus.Working
     val recoverDone = recoverStatus as? RecoverStatus.Done
+    val busy = backfillRunning || rescanWorking || recoverWorking
     val recoverSubtitle = when {
-        recoverWorking -> stringResource(R.string.settings_rescan_working)
+        recoverStatus == RecoverStatus.Failed -> stringResource(R.string.settings_maintenance_error)
+        recoverWorking -> stringResource(R.string.settings_status_working)
         recoverDone != null -> stringResource(R.string.settings_recover_done, recoverDone.recovered)
         else -> null
     }
@@ -114,27 +125,34 @@ fun SettingsMessagesScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SmsStatusCard(granted = smsGranted, onGrant = { smsLauncher.launch(SMS_PERMISSIONS) })
+            if (permissionDenied && !smsGranted) {
+                val settings = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", context.packageName, null))
+                if (settings.resolveActivity(context.packageManager) != null) {
+                    SecondaryButton(stringResource(R.string.settings_permissions_open), onClick = { context.startActivity(settings) })
+                }
+            }
             AtharGroupCard(title = stringResource(R.string.settings_scanning_section), rowCount = 3) { i ->
                 when (i) {
                     0 -> AtharSettingRow(
                         icon = AtharIcon.Inbox, tint = AtharTint.Gold, title = stringResource(R.string.settings_backfill_title),
-                        subtitle = backfillSubtitle, enabled = !backfillRunning,
-                        onClick = { if (!backfillRunning) viewModel.runBackfill() },
+                        subtitle = backfillSubtitle, enabled = smsGranted && !busy,
+                        onClick = { if (hasSmsPermissions(context) && !busy) viewModel.runBackfill() },
                         onInfo = { info = backfillInfo },
                     )
                     1 -> AtharSettingRow(
-                        icon = AtharIcon.Refresh, tint = AtharTint.Rose, title = stringResource(R.string.settings_rescan_title),
-                        subtitle = rescanSubtitle, danger = true, enabled = !rescanWorking,
+                        icon = AtharIcon.Refresh, tint = AtharTint.Rose, title = stringResource(R.string.settings_rescan_action),
+                        subtitle = rescanSubtitle, danger = true, enabled = smsGranted && !busy && pendingCount >= 0,
                         // The row is always the action; a finished result clears through its own OK.
                         onClick = { showRescanConfirm = true },
-                        trailing = if (rescanDone != null) ({ StatusOkButton(onClick = viewModel::clearRescanStatus) }) else null,
+                        trailing = if (rescanDone != null || failure != null) ({ StatusOkButton(onClick = viewModel::clearRescanStatus) }) else null,
                         onInfo = { info = rescanInfo },
                     )
                     else -> AtharSettingRow(
                         icon = AtharIcon.History, tint = AtharTint.Teal, title = stringResource(R.string.settings_recover_title),
-                        subtitle = recoverSubtitle ?: stringResource(R.string.settings_recover_body), enabled = !recoverWorking,
-                        onClick = { viewModel.recoverDismissed() },
-                        trailing = if (recoverDone != null) ({ StatusOkButton(onClick = viewModel::clearRecoverStatus) }) else null,
+                        subtitle = recoverSubtitle ?: stringResource(R.string.settings_recover_body), enabled = !busy,
+                        onClick = { showRecovery = true },
+                        trailing = if (recoverDone != null || recoverStatus == RecoverStatus.Failed) ({ StatusOkButton(onClick = viewModel::clearRecoverStatus) }) else null,
                         onInfo = { info = recoverInfo },
                     )
                 }
@@ -158,12 +176,22 @@ fun SettingsMessagesScreen(
         }
     }
 
-    if (showRescanConfirm) {
+    if (showRecovery) {
+        TaskConfirmation(
+            stringResource(R.string.settings_recover_title), stringResource(R.string.settings_recover_body),
+            stringResource(R.string.settings_recover_action), onDismiss = { showRecovery = false },
+        ) {
+            showRecovery = false
+            viewModel.recoverDismissed()
+        }
+    }
+    if (showRescanConfirm && smsGranted && !busy) {
         RescanConfirmDialog(
             pendingCount = pendingCount,
             onConfirm = {
                 showRescanConfirm = false
-                viewModel.rescanAndClean()
+                smsGranted = hasSmsPermissions(context)
+                if (smsGranted) viewModel.rescanAndClean()
             },
             onDismiss = { showRescanConfirm = false },
         )

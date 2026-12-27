@@ -1,38 +1,26 @@
 package com.athar.feature.plan
 
-import com.athar.core.designsystem.display.AtharNumerals
-import com.athar.core.designsystem.display.currentUiLocale
-
 import androidx.activity.compose.BackHandler
-import com.athar.feature.plan.scenarios.DebtScenarioContent
-import com.athar.feature.plan.scenarios.CashScenarioContent
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import kotlinx.coroutines.launch
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.heightIn
-import com.athar.core.designsystem.theme.MinTouchTarget
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,16 +28,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.common.money.Money
 import com.athar.core.designsystem.component.AtharAmountField
+import com.athar.core.designsystem.component.AtharEmptyState
+import com.athar.core.designsystem.component.AtharIcon
+import com.athar.core.designsystem.component.AtharNumber
+import com.athar.core.designsystem.component.AtharSegment
+import com.athar.core.designsystem.component.AtharSettingRow
+import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.component.AtharTextField
+import com.athar.core.designsystem.display.AtharNumerals
+import com.athar.core.designsystem.display.currentUiLocale
+import com.athar.core.designsystem.theme.AtharTheme
+import com.athar.core.designsystem.theme.AtharTint
+import com.athar.core.designsystem.theme.MinTouchTarget
 import com.athar.core.domain.model.Transaction
 import com.athar.feature.plan.budget.BudgetBucket
 import com.athar.feature.plan.budget.BudgetEvidence
@@ -57,17 +59,10 @@ import com.athar.feature.plan.budget.BudgetEvidenceRequest
 import com.athar.feature.plan.budget.BudgetTargetInput
 import com.athar.feature.plan.budget.ComparePanel
 import com.athar.feature.plan.budget.TargetInput
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.athar.core.designsystem.component.AtharCard
-import com.athar.core.designsystem.component.AtharEmptyState
-import com.athar.core.designsystem.component.AtharNumber
-import com.athar.core.designsystem.component.AtharSegment
-import com.athar.core.designsystem.component.AtharSegmentedControl
-import com.athar.core.designsystem.component.AtharText
-import com.athar.core.designsystem.theme.AtharTheme
+import com.athar.feature.plan.scenarios.CashScenarioContent
+import com.athar.feature.plan.scenarios.DebtScenarioContent
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import java.math.BigDecimal
 
 enum class PlanTab { BUDGET, BILLS, WISHLIST, GOALS, INVESTMENTS }
 private enum class PlanScenario { DEBT, CASH }
@@ -100,11 +95,11 @@ fun PlanScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(theme.spacing.m),
-            verticalArrangement = Arrangement.spacedBy(theme.spacing.l),
+                .padding(horizontal = 20.dp).padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AtharText(text = stringResource(R.string.plan_header_title), style = theme.typography.overline, color = theme.colors.muted)
-            AtharSegmentedControl(
+            AtharText(text = stringResource(R.string.plan_header_title), style = theme.typography.display)
+            PlanChoices(
                 segments = listOf(
                     AtharSegment(PlanTab.BUDGET, stringResource(R.string.plan_tab_budget)),
                     AtharSegment(PlanTab.BILLS, stringResource(R.string.plan_tab_bills)),
@@ -114,7 +109,6 @@ fun PlanScreen(
                 ),
                 selected = tab,
                 onSelect = { tab = it; scenario = null },
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
             )
             // Navigation stays reachable while long budget/goal/investment bodies scroll.
             key(tab, scenario) {
@@ -125,7 +119,8 @@ fun PlanScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .imePadding()
-                        .verticalScroll(bodyScroll),
+                        .verticalScroll(bodyScroll)
+                        .padding(bottom = 128.dp),
                 ) {
                     when (tab) {
                         PlanTab.BUDGET -> BudgetContent(
@@ -168,7 +163,9 @@ fun PlanScreen(
     }
 
     state.evidence?.let { evidence ->
-        EvidenceSheet(evidence = evidence, onDismiss = { viewModel.onEvent(PlanEvent.DismissEvidence) })
+        val categoryId = (evidence.request.bucket as? BudgetBucket.Category)?.id
+        val category = state.rows.firstOrNull { it.category.id == categoryId }
+        EvidenceSheet(evidence = evidence, label = category?.label(), onDismiss = { viewModel.onEvent(PlanEvent.DismissEvidence) })
     }
 }
 
@@ -179,24 +176,26 @@ private fun BudgetContent(
     onEvent: (PlanEvent) -> Unit,
 ) {
     val theme = AtharTheme
+    var choose by rememberSaveable { mutableStateOf(false) }
     var showCustomRange by remember { mutableStateOf(false) }
     var showCompareRange by remember { mutableStateOf(false) }
-    var showAllCategories by remember { mutableStateOf(false) }
-    val activeRows = state.rows.filter { !it.actual.isZero() || it.target != null }
-    val visibleRows = if (showAllCategories) state.rows else activeRows
+    val overview = remember(state.rows, state.totalActual) { BudgetOverview(state.rows, state.totalActual) }
+    var filter by rememberSaveable { mutableStateOf(BudgetFilter.ACTIVE) }
+    if (filter == BudgetFilter.ATTENTION && overview.attentionCount == 0 && !state.isLoading) {
+        LaunchedEffect(Unit) { filter = BudgetFilter.ACTIVE }
+    }
     if (state.isLoading) {
         AtharText(stringResource(R.string.plan_budget_loading), color = theme.colors.muted)
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.l)) {
-        Header(
-            state = state,
-            onOpenTotal = {
-                onEvent(PlanEvent.OpenEvidence(BudgetEvidenceRequest(ComparePanel.A, BudgetBucket.Total)))
-            },
-        )
-        AtharSegmentedControl(
+    if (choose) LimitPicker(overview, onDismiss = { choose = false }) {
+        choose = false
+        onClickRow(it)
+    }
+    fun records(bucket: BudgetBucket) = onEvent(PlanEvent.OpenEvidence(BudgetEvidenceRequest(ComparePanel.A, bucket)))
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PlanChoices(
             segments = listOf(
                 AtharSegment(PlanPeriodKey.MONTH, stringResource(R.string.plan_period_month)),
                 AtharSegment(PlanPeriodKey.MONTHS_3, stringResource(R.string.plan_period_months_3)),
@@ -216,45 +215,28 @@ private fun BudgetContent(
                 onEdit = { showCustomRange = true },
             )
         }
+        BudgetHero(state, overview, periodLabel(state), onChoose = { choose = true },
+            onSlice = { row -> records(row?.let { BudgetBucket.Category(it.category.id) } ?: BudgetBucket.Remainder) },
+        ) { records(BudgetBucket.Total) }
         if (state.periodKey != PlanPeriodKey.MONTH) {
             AtharText(
                 text = stringResource(
                     R.string.plan_target_caption_scaled,
-                    "%.1f".format(state.targetMultiplier),
+                    "%.1f".format(java.util.Locale.ROOT, state.targetMultiplier),
                 ),
                 style = theme.typography.caption,
                 color = theme.colors.muted,
             )
         }
-        LimitWarningStrip(state = state)
-        if (state.rows.isEmpty() && !state.isLoading) {
-            AtharEmptyState(
-                text = stringResource(R.string.plan_empty_text),
-                subtle = stringResource(R.string.plan_empty_subtle),
-            )
+        ComparisonSection(state, onEvent) { showCompareRange = true }
+        if (state.rows.isEmpty()) {
+            AtharEmptyState(stringResource(R.string.plan_empty_text), subtle = stringResource(R.string.plan_overview_empty))
         } else {
-            visibleRows.forEach { row ->
-                BudgetRowView(row = row,
-                    onClick = { onEvent(PlanEvent.OpenEvidence(BudgetEvidenceRequest(ComparePanel.A, BudgetBucket.Category(row.category.id)))) },
-                    onEditTarget = { onClickRow(row) })
-            }
+            BudgetCategories(state, overview, filter, { filter = it }, onChoose = { choose = true },
+                onRecords = { records(BudgetBucket.Category(it.category.id)) }, onEdit = onClickRow)
         }
         if (!state.remainder.isZero() || state.remainderCount > 0) {
-            RemainderRow(
-                remainder = state.remainder,
-                count = state.remainderCount,
-                onClick = {
-                    onEvent(PlanEvent.OpenEvidence(BudgetEvidenceRequest(ComparePanel.A, BudgetBucket.Remainder)))
-                },
-            )
-        }
-        ComparisonSection(state = state, showAllCategories = showAllCategories, onEvent = onEvent, onEditB = { showCompareRange = true })
-        if (activeRows.size < state.rows.size) {
-            TextButton(onClick = { showAllCategories = !showAllCategories }, modifier = Modifier.heightIn(min = MinTouchTarget)) {
-                AtharText(stringResource(if (showAllCategories) R.string.plan_budget_hide_other_categories
-                    else R.string.plan_budget_show_other_categories, state.rows.size - activeRows.size),
-                    style = theme.typography.caption, color = theme.colors.crimson)
-            }
+            RemainderRow(state.remainder, state.remainderCount) { records(BudgetBucket.Remainder) }
         }
     }
 
@@ -289,10 +271,10 @@ private fun CustomRangeBanner(start: LocalDate, end: LocalDate, onEdit: () -> Un
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .clip(theme.shapes.card)
             .background(theme.colors.surface)
-            .clickable(onClick = onEdit)
-            .padding(theme.spacing.s),
+            .clickable(onClick = onEdit).heightIn(min = 56.dp)
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AtharText(
@@ -305,7 +287,7 @@ private fun CustomRangeBanner(start: LocalDate, end: LocalDate, onEdit: () -> Un
             color = theme.colors.muted,
             modifier = Modifier.weight(1f),
         )
-        AtharText(text = stringResource(R.string.plan_custom_range_banner_edit), style = theme.typography.caption, color = theme.colors.ember)
+        AtharText(text = stringResource(R.string.plan_custom_range_banner_edit), style = theme.typography.caption, color = theme.colors.goldInk)
     }
 }
 
@@ -327,12 +309,13 @@ private fun CustomRangePickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = sheetState,
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(theme.spacing.m),
+            modifier = Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
             AtharText(text = stringResource(R.string.plan_custom_range_title), style = theme.typography.headline)
@@ -363,11 +346,11 @@ private fun CustomRangePickerSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(theme.spacing.s))
-                    .background(theme.colors.ember)
+                    .clip(theme.shapes.pill)
+                    .background(theme.colors.ink)
                     .clickable {
-                        val s = runCatching { LocalDate.parse(startText.trim()) }.getOrNull()
-                        val e = runCatching { LocalDate.parse(endText.trim()) }.getOrNull()
+                        val s = runCatching { LocalDate.parse(AtharNumerals.toLatinDigits(startText.trim())) }.getOrNull()
+                        val e = runCatching { LocalDate.parse(AtharNumerals.toLatinDigits(endText.trim())) }.getOrNull()
                         when {
                             s == null || e == null -> error = CustomRangeError.INVALID
                             !(s <= e) -> error = CustomRangeError.ORDER
@@ -384,122 +367,13 @@ private fun CustomRangePickerSheet(
 }
 
 @Composable
-private fun LimitWarningStrip(state: PlanState) {
-    val theme = AtharTheme
-    val tight = state.rows.filter { it.limit == LimitState.Tight }
-    val over = state.rows.filter { it.limit == LimitState.Over }
-    if (tight.isEmpty() && over.isEmpty()) return
-    val isArabic = currentUiLocale().language == "ar"
-    val separator = if (isArabic) "، " else ", "
-    fun categoryLabel(row: BudgetRow): String = if (isArabic) row.category.nameAr else row.category.name
-    val (message, color) = when {
-        over.isNotEmpty() -> {
-            val names = over.take(3).joinToString(separator) { categoryLabel(it) }
-            val extra = if (over.size > 3) " (+${over.size - 3})" else ""
-            "$names$extra${stringResource(R.string.plan_limit_warning_over_suffix)}" to theme.colors.ember
-        }
-        else -> {
-            val names = tight.take(3).joinToString(separator) { categoryLabel(it) }
-            val extra = if (tight.size > 3) " (+${tight.size - 3})" else ""
-            "$names$extra${stringResource(R.string.plan_limit_warning_tight_suffix)}" to theme.colors.dust
-        }
-    }
-    AtharCard {
-        AtharText(text = message, style = theme.typography.body, color = color)
-    }
-}
-
-@Composable
-private fun Header(state: PlanState, onOpenTotal: () -> Unit) {
-    val theme = AtharTheme
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-        AtharText(stringResource(R.string.plan_budget_actual), style = theme.typography.caption, color = theme.colors.muted)
-        Box(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(onClick = onOpenTotal)) {
-            AtharNumber(money = state.totalActual)
-        }
-        AtharText(stringResource(R.string.plan_budget_target_total), style = theme.typography.caption, color = theme.colors.muted)
-        if (state.totalTarget.isZero()) {
-            AtharText(stringResource(R.string.plan_budget_limit_none), style = theme.typography.caption, color = theme.colors.muted)
-        } else {
-            AtharNumber(money = state.totalTarget, color = theme.colors.muted)
-        }
-        TextButton(onClick = onOpenTotal, modifier = Modifier.heightIn(min = MinTouchTarget)) {
-            AtharText(stringResource(R.string.plan_budget_show_records), style = theme.typography.caption, color = theme.colors.ember)
-        }
-        AtharText(periodLabel(state), style = theme.typography.caption, color = theme.colors.muted)
-        AtharText(stringResource(R.string.plan_budget_currency_scope, state.totalActual.currency),
-            style = theme.typography.caption, color = theme.colors.muted)
-    }
-}
-
-@Composable
 private fun periodLabel(state: PlanState): String {
-    // WM077-class fix (WM079): period labels are built by string templates —
-    // transliterate digits for Arabic locales so no Latin digits leak into RTL copy.
     val locale = currentUiLocale()
     return when (state.periodKey) {
-        PlanPeriodKey.MONTH -> AtharNumerals.localize("${state.month.year}/${state.month.monthValue}", locale)
+        PlanPeriodKey.MONTH -> "${state.month.month.getDisplayName(java.time.format.TextStyle.FULL, locale)} ${state.month.year}"
         PlanPeriodKey.MONTHS_3 -> stringResource(R.string.plan_period_label_last_3_months)
-        PlanPeriodKey.YEAR -> AtharNumerals.localize("${state.month.year}", locale)
-        PlanPeriodKey.CUSTOM -> if (state.customStart != null && state.customEnd != null)
-            AtharNumerals.localize("${state.customStart} → ${state.customEnd}", locale)
-        else stringResource(R.string.plan_period_label_custom_default)
-    }
-}
-
-@Composable
-private fun BudgetRowView(row: BudgetRow, onClick: () -> Unit, onEditTarget: () -> Unit) {
-    val theme = AtharTheme
-    AtharCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                AtharText(text = row.category.nameAr, style = theme.typography.headline)
-                TextButton(onClick = onEditTarget, modifier = Modifier.heightIn(min = MinTouchTarget)) {
-                    AtharText(stringResource(R.string.plan_budget_edit_target), style = theme.typography.caption, color = theme.colors.ember)
-                }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                AtharNumber(money = row.actual)
-                if (row.target != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AtharText(
-                            text = stringResource(R.string.plan_budget_target_label),
-                            style = theme.typography.caption,
-                            color = theme.colors.muted,
-                        )
-                        AtharNumber(money = row.target, color = theme.colors.muted)
-                    }
-                    VariancePill(row = row)
-                } else {
-                    AtharText(text = stringResource(R.string.plan_budget_limit_none), style = theme.typography.caption, color = theme.colors.muted)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun VariancePill(row: BudgetRow) {
-    val theme = AtharTheme
-    val variance = row.variance ?: return
-    val (label, color) = when (row.limit) {
-        LimitState.Over -> "${stringResource(R.string.plan_limit_over)} " to theme.colors.ember
-        LimitState.Tight -> "${stringResource(R.string.plan_limit_tight)} · " to theme.colors.ember
-        LimitState.Watch -> "${stringResource(R.string.plan_limit_watch)} · " to theme.colors.dust
-        LimitState.Healthy -> "${stringResource(R.string.plan_limit_healthy)} " to theme.colors.olive
-        LimitState.None -> "" to theme.colors.muted
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (label.isNotEmpty()) AtharText(text = label, style = theme.typography.caption, color = color)
-        AtharNumber(money = if (variance.isNegative()) -variance else variance, color = color)
+        PlanPeriodKey.YEAR -> state.month.year.toString()
+        PlanPeriodKey.CUSTOM -> stringResource(R.string.plan_period_custom)
     }
 }
 
@@ -521,21 +395,28 @@ private fun TargetEditor(
     }
     var error by remember(row.category.id) { mutableStateOf<TargetInput.Reason?>(null) }
     val busy = saveStatus == TargetSaveStatus.SAVING
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) PlanConfirm(stringResource(R.string.plan_overview_confirm, row.label()),
+        stringResource(R.string.plan_action_clear_target), { confirm = false }) {
+        confirm = false
+        if (!busy) onSave(null)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = sheetState,
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                 .padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
             AtharText(
-                text = "${row.category.nameAr}${stringResource(R.string.plan_target_editor_title_suffix)}",
+                text = "${row.label()}${stringResource(R.string.plan_target_editor_title_suffix)}",
                 style = theme.typography.headline,
             )
             AtharAmountField(
@@ -566,20 +447,10 @@ private fun TargetEditor(
                     color = theme.colors.crimson,
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
-            ) {
-                SheetButton(
-                    text = stringResource(R.string.plan_action_clear_target),
-                    background = theme.colors.divider,
-                    textColor = theme.colors.ink,
-                    onClick = { if (!busy) onSave(null) },
-                    modifier = Modifier.weight(1f),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton(
                     text = stringResource(R.string.plan_action_save),
-                    background = theme.colors.ember,
+                    background = theme.colors.ink,
                     textColor = theme.colors.parchment,
                     onClick = {
                         // WM032: malformed/overflow/fractional input shows an error and
@@ -590,7 +461,11 @@ private fun TargetEditor(
                             is TargetInput.Invalid -> error = parsed.reason
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (row.category.monthlyTarget != null) SheetButton(
+                    stringResource(R.string.plan_action_clear_target), theme.colors.surface3, theme.colors.crimson,
+                    onClick = { if (!busy) confirm = true }, modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -598,7 +473,21 @@ private fun TargetEditor(
 }
 
 @Composable
-private fun ComparisonSection(state: PlanState, showAllCategories: Boolean, onEvent: (PlanEvent) -> Unit, onEditB: () -> Unit) {
+internal fun PlanConfirm(title: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val theme = AtharTheme
+    AlertDialog(onDismissRequest = onDismiss, containerColor = theme.colors.surface,
+        title = { AtharText(title, style = theme.typography.title) },
+        confirmButton = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetButton(stringResource(R.string.plan_overview_cancel), theme.colors.ink,
+                    theme.colors.parchment, onDismiss, Modifier.fillMaxWidth())
+                SheetButton(action, theme.colors.surface3, theme.colors.crimson, onConfirm, Modifier.fillMaxWidth())
+            }
+        })
+}
+
+@Composable
+private fun ComparisonSection(state: PlanState, onEvent: (PlanEvent) -> Unit, onEditB: () -> Unit) {
     val theme = AtharTheme
     val comparison = state.comparison
     Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
@@ -630,8 +519,8 @@ private fun ComparisonSection(state: PlanState, showAllCategories: Boolean, onEv
             AtharText(
                 text = stringResource(R.string.plan_compare_edit_b),
                 style = theme.typography.caption,
-                color = theme.colors.ember,
-                modifier = Modifier.clickable(onClick = onEditB),
+                color = theme.colors.goldInk,
+                modifier = Modifier.clickable(onClick = onEditB).heightIn(min = 48.dp).padding(vertical = 12.dp),
             )
         }
         fun open(panel: ComparePanel, bucket: BudgetBucket) =
@@ -645,14 +534,23 @@ private fun ComparisonSection(state: PlanState, showAllCategories: Boolean, onEv
             onOpenA = { open(ComparePanel.A, BudgetBucket.Total) },
             onOpenB = { open(ComparePanel.B, BudgetBucket.Total) },
         )
-        val idsA = comparison.panelA.rows.map { it.category.id }
-        val idsB = comparison.panelB.rows.map { it.category.id }
-        (idsA + (idsB - idsA.toSet())).forEach { id ->
-            val rowA = comparison.panelA.rows.firstOrNull { it.category.id == id }
-            val rowB = comparison.panelB.rows.firstOrNull { it.category.id == id }
+        val rowsA = comparison.panelA.rows.associateBy { it.category.id }
+        val rowsB = comparison.panelB.rows.associateBy { it.category.id }
+        val ids = rowsA.keys + rowsB.keys
+        var showAllCategories by rememberSaveable { mutableStateOf(false) }
+        val inactive = ids.count { id ->
+            listOfNotNull(rowsA[id], rowsB[id]).all { it.actual.isZero() && it.target == null }
+        }
+        if (inactive > 0) TextButton(onClick = { showAllCategories = !showAllCategories }) {
+            AtharText(stringResource(if (showAllCategories) R.string.plan_budget_hide_other_categories
+                else R.string.plan_budget_show_other_categories, inactive), color = theme.colors.goldInk)
+        }
+        ids.forEach { id ->
+            val rowA = rowsA[id]
+            val rowB = rowsB[id]
             if (!showAllCategories && rowA?.actual?.isZero() != false && rowB?.actual?.isZero() != false &&
                 rowA?.target == null && rowB?.target == null) return@forEach
-            val label = rowA?.category?.nameAr ?: rowB?.category?.nameAr ?: return@forEach
+            val label = (rowA ?: rowB)?.label() ?: return@forEach
             CompareLine(
                 label = label,
                 amountA = rowA?.actual ?: Money.zero(comparison.panelA.currency),
@@ -676,27 +574,10 @@ private fun ComparisonSection(state: PlanState, showAllCategories: Boolean, onEv
 @Composable
 private fun CompareToggleRow(enabled: Boolean, onToggle: () -> Unit) {
     val theme = AtharTheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(theme.colors.surface)
-            .toggleable(
-                value = enabled,
-                role = Role.Switch,
-                onValueChange = { onToggle() },
-            )
-            .padding(theme.spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AtharText(
-            text = stringResource(if (enabled) R.string.plan_compare_toggle_on else R.string.plan_compare_toggle_off),
-            style = theme.typography.caption,
-            color = if (enabled) theme.colors.ember else theme.colors.ink,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(checked = enabled, onCheckedChange = null)
-    }
+    AtharSettingRow(AtharIcon.Swap, AtharTint.Teal,
+        title = stringResource(if (enabled) R.string.plan_compare_toggle_on else R.string.plan_compare_toggle_off),
+        modifier = Modifier.clip(theme.shapes.group).background(theme.colors.surface),
+        switchState = enabled, onSwitch = { onToggle() })
 }
 
 @Composable
@@ -710,8 +591,8 @@ private fun CompareLine(
     onOpenB: () -> Unit,
 ) {
     val theme = AtharTheme
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-        AtharText(label, style = theme.typography.body)
+    Column(Modifier.fillMaxWidth().clip(theme.shapes.card).background(theme.colors.surface).padding(14.dp)) {
+        AtharText(label, style = theme.typography.headline)
         CompareAmount(stringResource(R.string.plan_compare_label_a), amountA, targetA, onOpenA)
         CompareAmount(stringResource(R.string.plan_compare_label_b), amountB, targetB, onOpenB)
     }
@@ -720,13 +601,15 @@ private fun CompareLine(
 @Composable
 private fun CompareAmount(label: String, actual: Money, target: Money?, onOpen: () -> Unit) {
     val theme = AtharTheme
-    Column(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(onClick = onOpen)
-        .padding(theme.spacing.s), verticalArrangement = Arrangement.spacedBy(theme.spacing.xs)) {
-        AtharText(label, style = theme.typography.caption, color = theme.colors.muted)
-        AtharNumber(money = actual)
-        if (target != null) {
-            AtharText(stringResource(R.string.plan_budget_target_label), style = theme.typography.caption, color = theme.colors.muted)
-            AtharNumber(money = target, color = theme.colors.muted)
+    Row(Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).clickable(onClick = onOpen),
+        verticalAlignment = Alignment.CenterVertically) {
+        AtharText(label, Modifier.weight(1f), theme.typography.caption, theme.colors.muted)
+        Column(horizontalAlignment = Alignment.End) {
+            AtharNumber(actual)
+            if (target != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AtharText(stringResource(R.string.plan_budget_target_label), style = theme.typography.caption, color = theme.colors.muted)
+                AtharNumber(target, color = theme.colors.muted)
+            }
         }
     }
 }
@@ -737,10 +620,10 @@ private fun RemainderRow(remainder: Money, count: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .clip(theme.shapes.card)
             .background(theme.colors.surface)
-            .clickable(onClick = onClick)
-            .padding(theme.spacing.s),
+            .clickable(onClick = onClick).heightIn(min = 60.dp)
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AtharText(
@@ -755,11 +638,12 @@ private fun RemainderRow(remainder: Money, count: Int, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EvidenceSheet(evidence: BudgetEvidence, onDismiss: () -> Unit) {
+private fun EvidenceSheet(evidence: BudgetEvidence, label: String?, onDismiss: () -> Unit) {
     val theme = AtharTheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = sheetState,
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,
@@ -771,7 +655,7 @@ private fun EvidenceSheet(evidence: BudgetEvidence, onDismiss: () -> Unit) {
                 .padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
         ) {
-            AtharText(text = stringResource(R.string.plan_evidence_title), style = theme.typography.headline)
+            AtharText(text = label ?: stringResource(R.string.plan_evidence_title), style = theme.typography.title)
             AtharText(
                 text = stringResource(
                     R.string.plan_evidence_scope,
@@ -782,7 +666,7 @@ private fun EvidenceSheet(evidence: BudgetEvidence, onDismiss: () -> Unit) {
                 style = theme.typography.caption,
                 color = theme.colors.muted,
             )
-            AtharNumber(money = evidence.total)
+            AtharNumber(money = evidence.total, landmark = true)
             if (evidence.records.isEmpty()) {
                 AtharEmptyState(
                     text = stringResource(R.string.plan_evidence_empty),
@@ -808,7 +692,7 @@ private fun EvidenceSheet(evidence: BudgetEvidence, onDismiss: () -> Unit) {
 private fun EvidenceRecordRow(tx: Transaction) {
     val theme = AtharTheme
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clip(theme.shapes.tile).background(theme.colors.surface).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -831,7 +715,7 @@ private fun SheetButton(
     val theme = AtharTheme
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .clip(theme.shapes.pill)
             .background(background)
             .clickable(onClick = onClick)
             .padding(theme.spacing.m),

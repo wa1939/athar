@@ -176,7 +176,7 @@ class GlobalBankIgnoreTemplate : BankTemplate {
 
         // Account request acknowledgement
         Regex("""تم\s+تسجيل\s+طلبكم"""),
-        Regex("""\brequest\s+(?:received|registered|number)\b""", RegexOption.IGNORE_CASE),
+        Regex("""\brequest\s+(?:received|registered)\b""", RegexOption.IGNORE_CASE),
         Regex("""تحديث\s+قائمة\s+رسوم\s+التعرفة\s+البنكية"""),
         Regex("""رسوم\s+التعرفة\s+البنكية"""),
         Regex("""تعرفة\s+المنتجات\s+البنكية"""),

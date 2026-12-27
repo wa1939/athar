@@ -1,5 +1,11 @@
 package com.athar.feature.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.horizontalScroll
+import com.athar.core.designsystem.component.AtharPageHeader
+import com.athar.core.designsystem.component.AtharSegment
+import com.athar.core.designsystem.component.AtharSegmentedControl
 import com.athar.core.designsystem.display.currentUiLocale
 
 import androidx.compose.foundation.background
@@ -70,112 +76,37 @@ fun RecurringRulesScreen(
         }
     }
     val currency = LocalDisplayCurrency.current
-    var showAdd by remember { mutableStateOf(false) }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var manage by rememberSaveable { mutableStateOf(false) }
+    var expandSuggestions by rememberSaveable { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<RecurringRule?>(null) }
+    var runNow by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<RecurringSuggestion?>(null) }
     var editingRouting by remember { mutableStateOf<RecurringRule?>(null) }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(theme.colors.parchment),
-    ) {
+    val hasCalendar = rules.any { it.isActive && it.type == TxType.EXPENSE }
+    val calendar = hasCalendar && !manage
+    val calendarScroll = rememberScrollState()
+    val rulesScroll = rememberScrollState()
+    val back: () -> Unit = { if (showAdd) showAdd = false else onBack() }
+    BackHandler(showAdd, onBack = back)
+    Column(modifier.fillMaxSize().background(theme.colors.parchment)) {
+        AtharPageHeader(stringResource(if (showAdd) R.string.settings_recurring_form_title else R.string.settings_recurring_overline), onBack = back)
+        if (hasCalendar && !showAdd) {
+            AtharSegmentedControl(
+                segments = listOf(
+                    AtharSegment(false, stringResource(R.string.settings_rules_calendar)),
+                    AtharSegment(true, stringResource(R.string.settings_rules_manage)),
+                ), selected = manage, onSelect = { manage = it },
+                modifier = Modifier.padding(horizontal = theme.spacing.m),
+            )
+        }
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxSize()
+                .verticalScroll(if (showAdd) rememberScrollState() else if (calendar) calendarScroll else rulesScroll)
                 .padding(theme.spacing.m),
-            verticalArrangement = Arrangement.spacedBy(theme.spacing.l),
+            verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AtharText(text = stringResource(R.string.settings_recurring_overline), style = theme.typography.overline, color = theme.colors.muted)
-                AtharText(
-                    text = stringResource(R.string.settings_action_back),
-                    style = theme.typography.body,
-                    color = theme.colors.muted,
-                    modifier = Modifier.clickable(onClick = onBack),
-                )
-            }
-
-            // Aurum: the subscriptions board (hero + ring calendar + next up) leads when there is anything to show.
-            if (rules.any { it.isActive && it.type == TxType.EXPENSE }) {
-                SubscriptionsBoard(rules = rules, onOpenRule = { editingRouting = it })
-            }
-            AtharCard {
-                Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-                    AtharText(text = stringResource(R.string.settings_recurring_how_title), style = theme.typography.headline)
-                    AtharText(
-                        text = stringResource(R.string.settings_recurring_how_body),
-                        style = theme.typography.body,
-                        color = theme.colors.muted,
-                    )
-                    if (materialized > 0) {
-                        AtharText(
-                            text = stringResource(R.string.settings_recurring_materialized, materialized),
-                            style = theme.typography.caption,
-                            color = theme.colors.olive,
-                        )
-                    }
-                    PrimaryActionButton(
-                        text = stringResource(R.string.settings_recurring_run_now),
-                        onClick = viewModel::materializeNow,
-                    )
-                }
-            }
-
-            lastAccepted?.let { merchant ->
-                AtharCard(modifier = Modifier
-                    .fillMaxWidth()
-                    .background(theme.colors.olive)
-                ) {
-                    AtharText(
-                        text = stringResource(R.string.settings_recurring_accepted_toast, merchant),
-                        style = theme.typography.body,
-                        color = theme.colors.parchment,
-                    )
-                }
-            }
-
-            if (suggestions.isNotEmpty()) {
-                AtharCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-                        AtharText(
-                            text = stringResource(R.string.settings_recurring_suggestions_title, suggestions.size),
-                            style = theme.typography.headline,
-                            color = theme.colors.ember,
-                        )
-                        AtharText(
-                            text = stringResource(R.string.settings_recurring_suggestions_body),
-                            style = theme.typography.body,
-                            color = theme.colors.muted,
-                        )
-                    }
-                }
-                suggestions.forEach { s ->
-                    SuggestionRow(
-                        suggestion = s,
-                        onAccept = { confirming = s },
-                    )
-                }
-            }
-
-            AtharCard(modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showAdd = !showAdd }
-            ) {
-                AtharText(
-                    text = if (showAdd) {
-                        stringResource(R.string.settings_recurring_hide_form)
-                    } else {
-                        stringResource(R.string.settings_recurring_add)
-                    },
-                    style = theme.typography.headline,
-                    color = theme.colors.ember,
-                )
-            }
             if (showAdd) {
                 AddRuleForm(
                     currency = currency,
@@ -193,65 +124,142 @@ fun RecurringRulesScreen(
                             dayOfMonth = dayOfMonth,
                             startDate = startDate,
                         )
+                        manage = true
                         showAdd = false
                     },
                 )
-            }
-
-            if (rules.isEmpty()) {
-                AtharCard {
-                    AtharText(
-                        text = stringResource(R.string.settings_recurring_empty),
-                        style = theme.typography.body,
-                        color = theme.colors.muted,
-                    )
-                }
             } else {
-                val (active, paused) = rules.partition { it.isActive }
-                if (active.isNotEmpty()) {
-                    val monthlyTotal = active
-                        .filter { it.type == TxType.EXPENSE && it.cadence == Cadence.MONTHLY }
-                        .fold(Money.zero(currency)) { acc, r ->
-                            val sameCurrency = r.amount.currency == currency
-                            if (sameCurrency) acc + r.amount else acc
-                        }
-                    SubscriptionsHeader(activeCount = active.size, monthlyTotal = monthlyTotal)
-                    AtharText(
-                        text = stringResource(R.string.settings_recurring_active_section),
-                        style = theme.typography.overline,
-                        color = theme.colors.muted,
-                    )
-                    active.forEach { rule ->
-                        RuleRow(
-                            rule = rule,
-                            accounts = accounts,
-                            categories = categoriesAll,
-                            onEditRouting = { editingRouting = rule },
-                            onToggle = { viewModel.toggle(rule.id, !rule.isActive) },
-                            onDelete = { viewModel.delete(rule.id) },
+                PrimaryActionButton(stringResource(R.string.settings_recurring_add), onClick = { showAdd = true })
+                lastAccepted?.let { merchant ->
+                    AtharCard(modifier = Modifier.fillMaxWidth()) {
+                        AtharText(
+                            text = stringResource(R.string.settings_rule_created, merchant),
+                            style = theme.typography.body,
+                            color = theme.colors.olive,
                         )
                     }
                 }
-                if (paused.isNotEmpty()) {
-                    AtharText(
-                        text = stringResource(R.string.settings_recurring_paused_section, paused.size),
-                        style = theme.typography.overline,
-                        color = theme.colors.muted,
-                    )
-                    paused.forEach { rule ->
-                        RuleRow(
-                            rule = rule,
-                            accounts = accounts,
-                            categories = categoriesAll,
-                            onEditRouting = { editingRouting = rule },
-                            onToggle = { viewModel.toggle(rule.id, !rule.isActive) },
-                            onDelete = { viewModel.delete(rule.id) },
-                        )
+
+                if (calendar) {
+                    SubscriptionsBoard(rules = rules, onOpenRule = { editingRouting = it })
+                } else {
+                    if (suggestions.isNotEmpty()) {
+                        AtharCard(modifier = Modifier.fillMaxWidth().clickable { expandSuggestions = !expandSuggestions }) {
+                            Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+                                AtharText(
+                                    text = stringResource(R.string.settings_recurring_suggestions_title, suggestions.size),
+                                    style = theme.typography.headline,
+                                    color = theme.colors.ember,
+                                )
+                                AtharText(
+                                    text = stringResource(if (expandSuggestions) R.string.settings_hide_suggestions else R.string.settings_view_suggestions),
+                                    style = theme.typography.body,
+                                    color = theme.colors.muted,
+                                )
+                            }
+                        }
+                        if (expandSuggestions) suggestions.forEach { s ->
+                            SuggestionRow(
+                                suggestion = s,
+                                onAccept = { confirming = s },
+                            )
+                        }
                     }
+
+                    if (rules.isEmpty()) {
+                        AtharCard {
+                            AtharText(
+                                text = stringResource(R.string.settings_recurring_empty),
+                                style = theme.typography.body,
+                                color = theme.colors.muted,
+                            )
+                        }
+                    } else {
+                        val (active, paused) = rules.partition { it.isActive }
+                        if (active.isNotEmpty()) {
+                            val monthlyTotal = active
+                                .filter { it.type == TxType.EXPENSE && it.cadence == Cadence.MONTHLY }
+                                .fold(Money.zero(currency)) { acc, r ->
+                                    if (r.amount.currency == currency) acc + r.amount else acc
+                                }
+                            SubscriptionsHeader(activeCount = active.size, monthlyTotal = monthlyTotal)
+                            AtharText(
+                                text = stringResource(R.string.settings_recurring_active_section),
+                                style = theme.typography.overline,
+                                color = theme.colors.muted,
+                            )
+                            active.forEach { rule ->
+                                RuleRow(
+                                    rule = rule,
+                                    accounts = accounts,
+                                    categories = categoriesAll,
+                                    onEditRouting = { editingRouting = rule },
+                                    onToggle = { viewModel.toggle(rule.id, !rule.isActive) },
+                                    onDelete = { deleting = rule },
+                                )
+                            }
+                        }
+                        if (paused.isNotEmpty()) {
+                            AtharText(
+                                text = stringResource(R.string.settings_recurring_paused_section, paused.size),
+                                style = theme.typography.overline,
+                                color = theme.colors.muted,
+                            )
+                            paused.forEach { rule ->
+                                RuleRow(
+                                    rule = rule,
+                                    accounts = accounts,
+                                    categories = categoriesAll,
+                                    onEditRouting = { editingRouting = rule },
+                                    onToggle = { viewModel.toggle(rule.id, !rule.isActive) },
+                                    onDelete = { deleting = rule },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (rules.any { it.isActive }) {
+                    AtharCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+                            AtharText(text = stringResource(R.string.settings_recurring_how_title), style = theme.typography.headline)
+                            AtharText(
+                                text = stringResource(R.string.settings_recurring_how_body),
+                                style = theme.typography.body,
+                                color = theme.colors.muted,
+                            )
+                            materialized?.let { count ->
+                                AtharText(
+                                    text = stringResource(R.string.settings_recurring_materialized, count),
+                                    style = theme.typography.caption,
+                                    color = theme.colors.olive,
+                                )
+                            }
+                            PrimaryActionButton(
+                                text = stringResource(R.string.settings_recurring_run_now),
+                                onClick = { runNow = true },
+                            )
+                        }
+                    }
+
                 }
             }
         }
-
+        deleting?.let { rule ->
+            TaskConfirmation(stringResource(R.string.settings_rule_delete, rule.displayName),
+                stringResource(R.string.settings_rule_delete_body), stringResource(R.string.settings_action_delete),
+                onDismiss = { deleting = null }) {
+                deleting = null
+                viewModel.delete(rule.id)
+            }
+        }
+        if (runNow) {
+            TaskConfirmation(stringResource(R.string.settings_recurring_run_now),
+                stringResource(R.string.settings_recurring_how_body), stringResource(R.string.settings_recurring_run_now),
+                onDismiss = { runNow = false }) {
+                runNow = false
+                viewModel.materializeNow()
+            }
+        }
         confirming?.let { suggestion ->
             val notesText = stringResource(R.string.settings_recurring_auto_detected_notes, suggestion.occurrenceCount)
             ConfirmSuggestionSheet(
@@ -297,19 +305,21 @@ private fun AddRuleForm(
     onSave: (displayName: String, merchant: String, amount: String, type: TxType, accountId: String, cadence: Cadence, dayOfMonth: Int?, startDate: kotlinx.datetime.LocalDate) -> Unit,
 ) {
     val theme = AtharTheme
-    var displayName by remember { mutableStateOf("") }
-    var merchant by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(TxType.EXPENSE) }
+    var displayName by rememberSaveable { mutableStateOf("") }
+    var merchant by rememberSaveable { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(TxType.EXPENSE) }
     val defaultAccountId = remember(accounts) { defaultRecurringAccountId(accounts, MANUAL_ACCOUNT_ID) }
-    var selectedAccountId by remember(defaultAccountId) { mutableStateOf(defaultAccountId) }
-    var cadence by remember { mutableStateOf(Cadence.MONTHLY) }
-    var dayOfMonth by remember { mutableStateOf("") }
+    var selectedAccountId by rememberSaveable(defaultAccountId) { mutableStateOf(defaultAccountId) }
+    var cadence by rememberSaveable { mutableStateOf(Cadence.MONTHLY) }
+    var dayOfMonth by rememberSaveable { mutableStateOf("") }
     val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
 
+    var attempted by rememberSaveable { mutableStateOf(false) }
+    val valid = (displayName.isNotBlank() || merchant.isNotBlank()) && recurringAmount(amount, currency) != null &&
+        (cadence == Cadence.WEEKLY || dayOfMonth.isBlank() || dayOfMonth.toIntOrNull() in 1..31)
     AtharCard {
         Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-            AtharText(text = stringResource(R.string.settings_recurring_form_title), style = theme.typography.headline)
             AtharTextField(
                 value = displayName,
                 onValueChange = { displayName = it },
@@ -327,9 +337,9 @@ private fun AddRuleForm(
                 onValueChange = { amount = it },
                 label = stringResource(R.string.settings_recurring_field_amount, currency),
                 modifier = Modifier.fillMaxWidth(),
-                keyboardType = KeyboardType.Number,
+                keyboardType = KeyboardType.Decimal,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                 Chip(label = stringResource(R.string.settings_recurring_type_expense), selected = type == TxType.EXPENSE, accent = theme.colors.ember,
                     onClick = { type = TxType.EXPENSE })
                 Chip(label = stringResource(R.string.settings_recurring_type_income), selected = type == TxType.INCOME, accent = theme.colors.olive,
@@ -340,7 +350,7 @@ private fun AddRuleForm(
                 selectedAccountId = selectedAccountId,
                 onSelectAccount = { selectedAccountId = it },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                 Chip(label = stringResource(R.string.settings_recurring_cadence_monthly), selected = cadence == Cadence.MONTHLY, accent = theme.colors.ember,
                     onClick = { cadence = Cadence.MONTHLY })
                 Chip(label = stringResource(R.string.settings_recurring_cadence_weekly), selected = cadence == Cadence.WEEKLY, accent = theme.colors.ember,
@@ -354,15 +364,20 @@ private fun AddRuleForm(
                 AtharTextField(
                     value = dayOfMonth,
                     onValueChange = { dayOfMonth = it.filter { c -> c.isDigit() }.take(2) },
-                    label = stringResource(R.string.settings_recurring_field_day_of_month),
+                    label = stringResource(R.string.settings_rule_day),
                     modifier = Modifier.fillMaxWidth(),
                     keyboardType = KeyboardType.Number,
                 )
             }
+            if (attempted && !valid) {
+                AtharText(stringResource(R.string.settings_rule_invalid), color = theme.colors.crimson)
+            }
             PrimaryActionButton(
                 text = stringResource(R.string.settings_recurring_save),
                 onClick = {
-                    val dom = dayOfMonth.toIntOrNull()
+                    attempted = true
+                    if (!valid) return@PrimaryActionButton
+                    val dom = if (cadence == Cadence.WEEKLY) null else dayOfMonth.toIntOrNull() ?: today.dayOfMonth
                     val startDate = if (cadence != Cadence.WEEKLY && dom != null) {
                         val jt = java.time.LocalDate.of(today.year, today.monthNumber, 1)
                             .let { firstOfMonth ->
@@ -413,7 +428,7 @@ private fun RuleRow(
     AtharCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.xs)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.padding(end = theme.spacing.s)) {
+                Column(modifier = Modifier.weight(1f).padding(end = theme.spacing.s)) {
                     AtharText(text = rule.displayName, style = theme.typography.headline)
                     AtharText(
                         text = "${cadenceLabel(rule.cadence)} · ${rule.merchant}",
@@ -436,19 +451,19 @@ private fun RuleRow(
                     color = if (rule.type == TxType.INCOME) theme.colors.olive else theme.colors.ember,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(theme.spacing.s))
                         .background(if (rule.isActive) theme.colors.olive else theme.colors.divider)
                         .clickable(onClick = onToggle)
-                        .padding(horizontal = theme.spacing.m, vertical = theme.spacing.s),
+                        .padding(horizontal = theme.spacing.m, vertical = 14.dp),
                 ) {
                     AtharText(
                         text = if (rule.isActive) {
-                            stringResource(R.string.settings_recurring_row_active)
+                            stringResource(R.string.settings_rule_pause)
                         } else {
-                            stringResource(R.string.settings_recurring_row_inactive)
+                            stringResource(R.string.settings_rule_resume)
                         },
                         style = theme.typography.caption,
                         color = if (rule.isActive) theme.colors.parchment else theme.colors.ink,
@@ -459,7 +474,7 @@ private fun RuleRow(
                         .clip(RoundedCornerShape(theme.spacing.s))
                         .background(theme.colors.divider)
                         .clickable(onClick = onEditRouting)
-                        .padding(horizontal = theme.spacing.m, vertical = theme.spacing.s),
+                        .padding(horizontal = theme.spacing.m, vertical = 14.dp),
                 ) {
                     AtharText(
                         text = stringResource(R.string.settings_recurring_row_edit_routing),
@@ -472,7 +487,7 @@ private fun RuleRow(
                         .clip(RoundedCornerShape(theme.spacing.s))
                         .background(theme.colors.divider)
                         .clickable(onClick = onDelete)
-                        .padding(horizontal = theme.spacing.m, vertical = theme.spacing.s),
+                        .padding(horizontal = theme.spacing.m, vertical = 14.dp),
                 ) {
                     AtharText(text = stringResource(R.string.settings_action_delete), style = theme.typography.caption, color = theme.colors.crimson)
                 }
@@ -669,9 +684,9 @@ private fun PrimaryActionButton(text: String, onClick: () -> Unit, modifier: Mod
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(theme.colors.ember)
-            .clickable(onClick = onClick)
+            .clip(theme.shapes.pill)
+            .background(theme.colors.ink)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(theme.spacing.m),
         contentAlignment = Alignment.Center,
     ) {

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -34,15 +36,21 @@ fun AtharCanopy(
     val brush = Brush.linearGradient(
         colors = listOf(theme.colors.heroGradientStart, theme.colors.heroGradientMid, theme.colors.heroGradientEnd),
         start = Offset.Zero,
-        end = Offset(720f, 1100f),
+        end = Offset.Infinite,
     )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .canopyFrame(topInset = top, overlap = CanopyOverlap)
             .background(brush)
+            .drawBehind {
+                val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                val center = Offset(if (rtl) -size.width * .08f else size.width * 1.08f, size.height * .45f)
+                for (i in 0..4) drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = .09f),
+                    radius = size.width * (.20f + i * .058f), center = center, style = Stroke(1.dp.toPx()))
+            }
             .padding(top = top)
-            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = CanopyOverlap + 26.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = CanopyOverlap + 16.dp),
         content = content,
     )
 }

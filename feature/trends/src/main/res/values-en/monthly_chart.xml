@@ -1,0 +1,7 @@
+<resources>
+    <string name="trends_chart_previous">Previous month</string>
+    <string name="trends_chart_next">Next month</string>
+    <string name="trends_chart_hint">Tap or slide across the chart to choose a month</string>
+    <string name="trends_chart_empty">No amounts recorded in these months</string>
+    <string name="trends_chart_open">View month transactions</string>
+</resources>

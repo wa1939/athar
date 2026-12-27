@@ -83,10 +83,10 @@ fun SettingsScreen(
     val communityStatus by viewModel.communityShareStatus.collectAsStateWithLifecycle()
 
     var query by rememberSaveable { mutableStateOf("") }
-    var sheet by remember { mutableStateOf<SettingsSheet?>(null) }
+    var sheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var pendingExportUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingExportUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    var pendingImportUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) pendingExportUri = uri
@@ -355,6 +355,7 @@ fun SettingsScreen(
     }
     pendingImportUri?.let { uri ->
         PassphrasePrompt(
+            restoring = true,
             title = stringResource(R.string.settings_backup_passphrase_import_title),
             description = stringResource(R.string.settings_backup_passphrase_import_body),
             confirmLabel = stringResource(R.string.settings_backup_passphrase_import_confirm),

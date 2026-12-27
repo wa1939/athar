@@ -1,0 +1,9 @@
+<resources>
+    <string name="queue_installment">Check the installment amount. This could be the finance reference.</string>
+    <string name="queue_suggested">Category suggestions</string>
+    <string name="queue_declines">Declines</string>
+    <string name="queue_refunds">Refunds</string>
+    <string name="queue_notices">Notices</string>
+    <string name="queue_amounts">Check amount</string>
+    <string name="queue_reset">Clear search and filters</string>
+</resources>

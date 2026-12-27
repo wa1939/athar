@@ -10,7 +10,13 @@ appId: com.athar.personal.debug
 - tapOn: "الاشتراكات"
 - waitForAnimationToEnd
 - assertVisible: "الحركات المتكررة"
-- assertVisible: "كيف تعمل"
+- assertVisible: ".*إضافة قاعدة.*"
+- runFlow:
+    when:
+      visible: "التقويم"
+    commands:
+      - tapOn: "إدارة القواعد"
+      - assertVisible: "إدارة القواعد"
 
 # Back to Today.
 - back

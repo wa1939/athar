@@ -12,10 +12,12 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.athar.core.domain.model.TxStatus
-import com.athar.core.domain.repo.TransactionRepository
+import com.athar.core.domain.repo.PendingTransactionResolver
 import com.athar.core.domain.repo.WidgetRefresher
+import com.athar.feature.widgets.widgetsHidden
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 
 internal object PendingWidgetActionParams {
     val TransactionId = ActionParameters.Key<String>("transaction_id")
@@ -37,7 +39,7 @@ class DismissPendingAction : ActionCallback {
 class PendingTransactionActionWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
-    private val transactions: TransactionRepository,
+    private val transactions: PendingTransactionResolver,
     private val widgetRefresher: WidgetRefresher,
 ) : CoroutineWorker(appContext, params) {
 
@@ -46,11 +48,13 @@ class PendingTransactionActionWorker @AssistedInject constructor(
         val status = inputData.getString(KEY_STATUS)
             ?.let { runCatching { TxStatus.valueOf(it) }.getOrNull() }
             ?: return Result.failure()
-        return runCatching {
-            transactions.setStatus(txId, status)
-            widgetRefresher.refreshNow()
+        if (status != TxStatus.CONFIRMED && status != TxStatus.DISMISSED) return Result.failure()
+        return try {
+            resolveWidgetAction(txId, status, transactions, widgetRefresher)
             Result.success()
-        }.getOrElse {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             Result.retry()
         }
     }
@@ -60,6 +64,7 @@ class PendingTransactionActionWorker @AssistedInject constructor(
         private const val KEY_STATUS = "status"
 
         fun enqueue(context: Context, parameters: ActionParameters, status: TxStatus) {
+            if (context.widgetsHidden()) return
             val txId = parameters[PendingWidgetActionParams.TransactionId] ?: return
             val request = OneTimeWorkRequestBuilder<PendingTransactionActionWorker>()
                 .setInputData(
@@ -75,5 +80,22 @@ class PendingTransactionActionWorker @AssistedInject constructor(
                 request,
             )
         }
+    }
+}
+
+internal suspend fun resolveWidgetAction(
+    txId: String,
+    status: TxStatus,
+    transactions: PendingTransactionResolver,
+    widgetRefresher: WidgetRefresher,
+) {
+    transactions.resolvePending(txId, status)
+    // Refresh stale frames too. A render failure must not replay the financial action.
+    try {
+        widgetRefresher.refreshNow()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // Successful writes already queued a coalesced refresh in the repository.
     }
 }

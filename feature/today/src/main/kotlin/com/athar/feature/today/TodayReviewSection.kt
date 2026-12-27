@@ -41,7 +41,7 @@ internal fun ReviewHistoryEntryRow(
         ),
         detail = reviewCountsText(pendingCount, dismissedCount),
         action = stringResource(R.string.today_review_open),
-        actionColor = theme.colors.ember,
+        actionColor = theme.colors.goldInk,
         onClick = onClick,
     )
 }

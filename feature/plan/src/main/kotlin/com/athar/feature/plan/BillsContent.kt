@@ -13,15 +13,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -32,29 +33,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.athar.core.common.money.Money
 import com.athar.core.designsystem.component.AtharCard
 import com.athar.core.designsystem.component.AtharEmptyState
+import com.athar.core.designsystem.component.AtharGroupCard
+import com.athar.core.designsystem.component.AtharIcon
 import com.athar.core.designsystem.component.AtharNumber
+import com.athar.core.designsystem.component.AtharSettingRow
+import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.display.AtharNumerals
 import com.athar.core.designsystem.display.currentUiLocale
-import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.theme.AtharTheme
+import com.athar.core.designsystem.theme.AtharTint
 import com.athar.core.designsystem.theme.MinTouchTarget
 import com.athar.core.domain.model.RecurringSuggestion
-import com.athar.feature.plan.bills.ManualRuleEditorSheet
-import com.athar.feature.plan.scenarios.ScenarioTextAction
 import com.athar.core.domain.model.TxType
-import kotlinx.datetime.LocalDate
+import com.athar.feature.plan.bills.ManualRuleEditorSheet
 import java.time.temporal.ChronoUnit
+import kotlinx.datetime.LocalDate
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +73,8 @@ fun BillsContent(viewModel: BillsViewModel = hiltViewModel(), onOpenDebtScenario
         notificationsGranted = granted
         viewModel.onEvent(BillsEvent.SetRemindersEnabled(granted))
     }
+    var selectedDay by remember(state.calendarDays) { mutableStateOf<LocalDate?>(null) }
+    val bills = state.items.billsForDate(selectedDay)
     var detailItem by remember { mutableStateOf<BillItem?>(null) }
 
     DisposableEffect(lifecycleOwner, context) {
@@ -82,15 +88,19 @@ fun BillsContent(viewModel: BillsViewModel = hiltViewModel(), onOpenDebtScenario
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.l)) {
-        BillsSummaryCard(state = state)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        BillsSummaryCard(state)
         // Explicit manual-commitment entry point — always reachable from the Bills list.
         ReminderButton(
             text = stringResource(R.string.plan_bills033_add_commitment),
             onClick = { viewModel.onEvent(BillsEvent.OpenManualRuleEditor) },
-            primary = false,
+            primary = true,
         )
-        BillsCalendarStrip(days = state.calendarDays)
+        BillsCalendarStrip(state.calendarDays, selectedDay) { day ->
+            selectedDay = day.takeUnless { it == selectedDay }
+        }
+        if (selectedDay != null) ReminderButton(stringResource(R.string.plan_overview_bill_clear),
+            onClick = { selectedDay = null }, primary = false)
         // Honest bounded-view disclosure: the list covers a window around today. This
         // never claims anything about payment — older occurrences simply aren't listed.
         if (state.coverage?.uiHistoryTruncated == true) {
@@ -100,7 +110,7 @@ fun BillsContent(viewModel: BillsViewModel = hiltViewModel(), onOpenDebtScenario
                 color = theme.colors.muted,
             )
         }
-        if (state.suggestedCommitments.isNotEmpty()) {
+        if (selectedDay == null && state.suggestedCommitments.isNotEmpty()) {
             SuggestedCommitmentsCard(
                 commitments = state.suggestedCommitments,
                 onCreateRule = { viewModel.onEvent(BillsEvent.CreateRuleFromSuggestion(it)) },
@@ -112,17 +122,23 @@ fun BillsContent(viewModel: BillsViewModel = hiltViewModel(), onOpenDebtScenario
                 subtle = stringResource(R.string.plan_bills_empty_subtle),
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.xs)) {
-                state.items.forEach { item ->
-                    BillRow(item = item, today = state.today, onOpenDetail = { detailItem = it })
-                }
+            val matches = PlanSearch(bills, R.string.plan_tab_bills) { "${it.title} ${it.detail} ${it.dueDate}" }
+            if (!state.isLoading && matches.isNotEmpty()) {
+                AtharText(stringResource(R.string.plan_bills_summary_subtitle, matches.size.toString(),
+                    (selectedDay ?: state.horizonEnd)?.toString().orEmpty()),
+                    style = theme.typography.caption, color = theme.colors.muted)
+            }
+            if (matches.isNotEmpty()) AtharGroupCard(rowCount = matches.size) { i ->
+                BillRow(item = matches[i], today = state.today, onOpenDetail = { detailItem = it })
             }
         }
-        onOpenDebtScenario?.let { open ->
-            ScenarioTextAction(stringResource(R.string.debt_scenario_entry), onClick = open)
-        }
-        onOpenCashScenario?.let { open ->
-            ScenarioTextAction(stringResource(R.string.cash_scenario_entry), onClick = open)
+        val actions = listOfNotNull(onOpenDebtScenario, onOpenCashScenario)
+        if (actions.isNotEmpty()) AtharGroupCard(actions.size) { i ->
+            val debt = i == 0 && onOpenDebtScenario != null
+            AtharSettingRow(if (debt) AtharIcon.Bank else AtharIcon.Trends,
+                if (debt) AtharTint.Slate else AtharTint.Teal,
+                stringResource(if (debt) R.string.debt_scenario_entry else R.string.cash_scenario_entry),
+                onClick = actions[i])
         }
         BillReminderCard(
             enabled = state.remindersEnabled,
@@ -220,8 +236,8 @@ private fun ReminderButton(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(if (primary) theme.colors.ember else theme.colors.divider)
+            .clip(theme.shapes.pill)
+            .background(if (primary) theme.colors.ink else theme.colors.surface3)
             .clickable(onClick = onClick)
             .padding(theme.spacing.m),
         contentAlignment = Alignment.Center,
@@ -245,21 +261,14 @@ private fun BillsSummaryCard(state: BillsState) {
                 color = theme.colors.muted,
             )
             // One row per currency — amounts are never merged across currencies.
-            state.outgoingNext30ByCurrency.forEach { currencyTotal ->
-                AtharNumber(money = currencyTotal.total, color = theme.colors.ember)
+            state.outgoingNext30ByCurrency.forEachIndexed { i, currencyTotal ->
+                AtharNumber(money = currencyTotal.total, landmark = i == 0)
             }
             if (state.outgoingNext30ByCurrency.isEmpty()) {
-                AtharNumber(money = Money.zero(), color = theme.colors.ember)
+                AtharText(stringResource(if (state.isLoading) R.string.plan_section_loading else R.string.plan_no_outgoing),
+                    style = theme.typography.headline)
             }
-            AtharText(
-                text = stringResource(
-                    R.string.plan_bills_summary_subtitle,
-                    state.items.size,
-                    state.horizonEnd?.let { AtharNumerals.localize(it.toString(), currentUiLocale()) }.orEmpty(),
-                ),
-                style = theme.typography.caption,
-                color = theme.colors.muted,
-            )
+
         }
     }
 }
@@ -319,7 +328,7 @@ private fun SuggestedCommitmentsCard(
 }
 
 @Composable
-private fun BillsCalendarStrip(days: List<BillCalendarDay>) {
+private fun BillsCalendarStrip(days: List<BillCalendarDay>, selected: LocalDate?, onPick: (LocalDate) -> Unit) {
     if (days.isEmpty()) return
     val theme = AtharTheme
     LazyRow(
@@ -330,21 +339,26 @@ private fun BillsCalendarStrip(days: List<BillCalendarDay>) {
             items = days,
             key = { it.date.toString() },
         ) { day ->
-            CalendarDayChip(day = day)
+            CalendarDayChip(day, day.date == selected) { onPick(day.date) }
         }
     }
 }
 
 @Composable
-private fun CalendarDayChip(day: BillCalendarDay) {
+private fun CalendarDayChip(day: BillCalendarDay, selected: Boolean, onPick: () -> Unit) {
     val theme = AtharTheme
     val hasBills = day.count > 0
     Column(
         modifier = Modifier
             .width(52.dp)
             .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .background(if (hasBills) theme.colors.surface else theme.colors.divider)
+            .clip(theme.shapes.tile)
+            .background(when {
+                selected -> theme.colors.ink
+                hasBills -> theme.colors.surface
+                else -> theme.colors.surface3
+            })
+            .then(if (hasBills) Modifier.selectable(selected, role = Role.Button, onClick = onPick) else Modifier)
             .padding(vertical = theme.spacing.s),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -353,12 +367,12 @@ private fun CalendarDayChip(day: BillCalendarDay) {
         AtharText(
             text = AtharNumerals.localize(day.date.dayOfMonth.toString(), currentUiLocale()),
             style = theme.typography.body,
-            color = if (hasBills) theme.colors.ink else theme.colors.muted,
+            color = if (selected) theme.colors.parchment else theme.colors.ink,
         )
         AtharText(
-            text = AtharNumerals.localize(day.date.monthNumber.toString(), currentUiLocale()),
+            text = java.time.Month.of(day.date.monthNumber).getDisplayName(java.time.format.TextStyle.SHORT, currentUiLocale()),
             style = theme.typography.caption,
-            color = theme.colors.muted,
+            color = if (selected) theme.colors.parchment else theme.colors.ink,
         )
         Box(
             modifier = Modifier
@@ -372,7 +386,7 @@ private fun CalendarDayChip(day: BillCalendarDay) {
 @Composable
 private fun BillRow(item: BillItem, today: LocalDate?, onOpenDetail: (BillItem) -> Unit) {
     val theme = AtharTheme
-    AtharCard(modifier = Modifier.clickable { onOpenDetail(item) }) {
+    Box(Modifier.fillMaxWidth().clickable { onOpenDetail(item) }.padding(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -396,7 +410,7 @@ private fun BillRow(item: BillItem, today: LocalDate?, onOpenDetail: (BillItem) 
             }
             AtharNumber(
                 money = item.amount,
-                color = if (item.type == TxType.INCOME) theme.colors.olive else theme.colors.ember,
+                color = if (item.type == TxType.INCOME) theme.colors.olive else theme.colors.goldInk,
             )
         }
     }
@@ -422,13 +436,14 @@ private fun BillDetailSheet(
     var confirmDelete by remember(item.id) { mutableStateOf(false) }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = sheetState,
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
@@ -443,7 +458,7 @@ private fun BillDetailSheet(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
                     AtharNumber(
                         money = item.amount,
-                        color = if (item.type == TxType.INCOME) theme.colors.olive else theme.colors.ember,
+                        color = if (item.type == TxType.INCOME) theme.colors.olive else theme.colors.goldInk,
                     )
                     item.cadence?.let {
                         AtharText(text = cadenceLabel(it), style = theme.typography.caption, color = theme.colors.muted)
@@ -459,8 +474,8 @@ private fun BillDetailSheet(
                     style = theme.typography.body,
                     color = when (item.status) {
                         BillStatus.PAID -> theme.colors.olive
-                        BillStatus.UNCONFIRMED -> theme.colors.dust
-                        BillStatus.DUE_TODAY -> theme.colors.ember
+                        BillStatus.UNCONFIRMED -> theme.colors.goldInk
+                        BillStatus.DUE_TODAY -> theme.colors.goldInk
                         BillStatus.UPCOMING -> theme.colors.muted
                     },
                 )
@@ -474,7 +489,7 @@ private fun BillDetailSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(theme.spacing.s))
+                        .clip(theme.shapes.tile)
                         .background(theme.colors.surface)
                         .padding(theme.spacing.s),
                     verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
@@ -556,8 +571,8 @@ private fun DateBadge(item: BillItem, today: LocalDate?) {
     Column(
         modifier = Modifier
             .width(58.dp)
-            .height(MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .heightIn(min = MinTouchTarget)
+            .clip(theme.shapes.tile)
             .background(theme.colors.divider),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -572,8 +587,8 @@ private fun DateBadge(item: BillItem, today: LocalDate?) {
             style = theme.typography.caption,
             color = when (item.status) {
                 BillStatus.PAID -> theme.colors.olive
-                BillStatus.UNCONFIRMED -> theme.colors.dust
-                BillStatus.DUE_TODAY -> theme.colors.ember
+                BillStatus.UNCONFIRMED -> theme.colors.goldInk
+                BillStatus.DUE_TODAY -> theme.colors.goldInk
                 BillStatus.UPCOMING -> theme.colors.muted
             },
             maxLines = 1,

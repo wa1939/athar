@@ -1,0 +1,17 @@
+<resources>
+    <string name="history_lookup">تاجر، تصنيف، مبلغ أو تاريخ</string>
+    <string name="history_clear_all">مسح الكل</string>
+    <string name="history_period">الفترة</string>
+    <string name="history_day">اليوم</string>
+    <string name="history_week">آخر 7 أيام</string>
+    <string name="history_month">آخر 30 يومًا</string>
+    <string name="history_status_title">الحالة</string>
+    <string name="history_type_title">نوع الحركة</string>
+    <string name="history_source_title">المصدر</string>
+    <string name="history_results">عرض النتائج (%1$s)</string>
+    <string name="editor_clear">مسح</string>
+    <string name="editor_browse">كل التصنيفات</string>
+    <string name="editor_hide">إخفاء البحث</string>
+    <string name="editor_restore">استعادة المبلغ</string>
+    <string name="editor_amount_value">%1$s \u2066%2$s\u2069</string>
+</resources>

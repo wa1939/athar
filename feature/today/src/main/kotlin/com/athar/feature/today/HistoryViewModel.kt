@@ -28,8 +28,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import javax.inject.Inject
 
+enum class HistoryPeriod(val days: Int) { ALL(0), TODAY(1), WEEK(7), MONTH(30) }
 enum class HistoryStatusFilter { ALL, CONFIRMED, PENDING, DISMISSED }
 enum class HistoryTypeFilter { ALL, INCOME, EXPENSE, TRANSFER }
 enum class HistorySourceFilter { ALL, SMS, NOTIFICATION, MANUAL, IMPORT, RECURRING, SHARE }
@@ -42,6 +46,27 @@ class HistoryViewModel @Inject constructor(
     private val categories: CategoryRepository,
     private val clock: Clock,
 ) : ViewModel() {
+
+    private val _period = MutableStateFlow(HistoryPeriod.ALL)
+    val period = _period.asStateFlow()
+
+    fun setPeriod(period: HistoryPeriod) {
+        _period.value = period
+        clearSelection()
+    }
+
+    fun resetAdvanced() {
+        setPeriod(HistoryPeriod.ALL)
+        setStatus(HistoryStatusFilter.ALL)
+        setSource(HistorySourceFilter.ALL)
+        setType(HistoryTypeFilter.ALL)
+    }
+
+    fun clearFilters() {
+        resetAdvanced()
+        setCategory(HistoryCategoryFilter.ALL)
+        setQuery("")
+    }
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -85,10 +110,12 @@ class HistoryViewModel @Inject constructor(
     val items: StateFlow<List<Transaction>> =
         combine(
             allTransactions,
+            categoryLabels,
+            _period,
             combine(_query, _status, _type, _source, _category) { q, s, t, source, category ->
                 HistoryFilterState(q, s, t, source, category)
             },
-        ) { all, filter ->
+        ) { all, labels, period, filter ->
             filterHistoryTransactions(
                 all = all,
                 query = filter.query,
@@ -96,6 +123,9 @@ class HistoryViewModel @Inject constructor(
                 type = filter.type,
                 source = filter.source,
                 category = filter.category,
+                labels = labels,
+                period = period,
+                today = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -439,8 +469,15 @@ internal fun filterHistoryTransactions(
     type: HistoryTypeFilter,
     source: HistorySourceFilter,
     category: HistoryCategoryFilter,
+    labels: Map<String, CategoryLabel> = emptyMap(),
+    period: HistoryPeriod = HistoryPeriod.ALL,
+    today: LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
 ): List<Transaction> {
+    val terms = query.trim().split(Regex("\\s+")).filter(String::isNotEmpty).map { term ->
+        term to normalizeAmount(term).toBigDecimalOrNull()
+    }
     val baseRows = all.asSequence()
+        .filter { period == HistoryPeriod.ALL || today.toEpochDays() - it.date.toEpochDays() in 0 until period.days }
         .filter { tx ->
             when (status) {
                 HistoryStatusFilter.ALL -> true
@@ -469,13 +506,17 @@ internal fun filterHistoryTransactions(
             }
         }
         .filter { tx ->
-            if (query.isBlank()) {
-                true
-            } else {
-                tx.merchant.contains(query, ignoreCase = true) ||
-                    tx.merchantNormalized.contains(query, ignoreCase = true) ||
-                    (tx.notes?.contains(query, ignoreCase = true) == true) ||
-                    (tx.sourceRefId?.contains(query, ignoreCase = true) == true)
+            terms.all { (term, amount) ->
+                val label = labels[tx.categoryId]
+                tx.merchant.contains(term, ignoreCase = true) ||
+                    tx.merchantNormalized.contains(term, ignoreCase = true) ||
+                    tx.notes?.contains(term, ignoreCase = true) == true ||
+                    tx.sourceRefId?.contains(term, ignoreCase = true) == true ||
+                    label?.name?.contains(term, ignoreCase = true) == true ||
+                    label?.nameAr?.contains(term, ignoreCase = true) == true ||
+                    tx.amount.currency.equals(term, ignoreCase = true) ||
+                    (amount != null && tx.amount.amount.compareTo(amount) == 0) ||
+                    ('-' in term && tx.date.toString().startsWith(term))
             }
         }
         .toList()

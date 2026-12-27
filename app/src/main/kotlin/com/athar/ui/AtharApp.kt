@@ -73,7 +73,7 @@ import com.athar.ui.onboarding.OnboardingScreen
 import com.athar.ui.onboarding.OnboardingViewModel
 
 @Composable
-fun AtharApp() {
+fun AtharApp(widgetTarget: String? = null, onWidgetHandled: () -> Unit = {}) {
     val onboardingViewModel: OnboardingViewModel = hiltViewModel()
     val onboarded by onboardingViewModel.onboardingComplete.collectAsStateWithLifecycle()
 
@@ -99,6 +99,19 @@ fun AtharApp() {
     val current by navController.currentBackStackEntryAsState()
     val routeName = current?.destination?.route.orEmpty()
     val isOnboarding = routeName.endsWith("Onboarding")
+    androidx.compose.runtime.LaunchedEffect(widgetTarget, onboardingSnapshot, routeName) {
+        if (widgetTarget == null || routeName.isEmpty()) return@LaunchedEffect
+        if (!onboardingSnapshot || isOnboarding) {
+            onWidgetHandled()
+        } else if (widgetTarget == "trends") {
+            if (!routeName.endsWith("Trends")) {
+                navController.navigate(Routes.Trends) { popUpTo(Routes.Today) }
+            }
+            onWidgetHandled()
+        } else if (!routeName.endsWith("Today")) {
+            navController.popBackStack(Routes.Today, inclusive = false)
+        }
+    }
     val isSettingsArea = routeName.endsWith("Settings") ||
         routeName.endsWith("Categories") ||
         routeName.endsWith("SmsAudit") ||
@@ -118,9 +131,9 @@ fun AtharApp() {
     // nor swallowed (both counters are saved together).
     var addRequest by rememberSaveable { mutableIntStateOf(0) }
 
-    // WM085: direction follows the APP language, not the device locale —
-    // Arabic-first: RTL unless the user explicitly chose English UI.
-    val layoutDirection = if (localeSnapshot == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
+    // Follow the resolved resources, including English selected through Android's per-app settings.
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val layoutDirection = if (language == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
     CompositionLocalProvider(
         LocalHijriEnabled provides hijriSnapshot,
         LocalDisplayCurrency provides currencySnapshot,
@@ -237,6 +250,13 @@ fun AtharApp() {
                         onOpenHistory = { navController.navigate(Routes.History) },
                         onOpenRepeatedBacklog = { navController.navigate(Routes.HistoryRepeatedBacklog) },
                         addRequest = addRequest,
+                        widgetTransaction = widgetTarget?.takeIf { it.startsWith("pending:") }?.removePrefix("pending:"),
+                        widgetReview = when (widgetTarget?.substringBefore(':')) {
+                            "today" -> false
+                            "pending" -> true
+                            else -> null
+                        },
+                        onWidgetHandled = onWidgetHandled,
                         onOpenRecurring = { navController.navigate(Routes.RecurringRules) },
                     )
                 }

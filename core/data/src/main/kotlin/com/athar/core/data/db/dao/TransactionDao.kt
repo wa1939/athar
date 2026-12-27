@@ -132,6 +132,9 @@ internal interface TransactionDao {
     @Query("UPDATE transactions SET status = :status, updatedAt = :now WHERE id = :id")
     suspend fun setStatus(id: String, status: String, now: kotlinx.datetime.Instant)
 
+    @Query("UPDATE transactions SET status = :status, updatedAt = :now WHERE id = :id AND status = 'PENDING'")
+    suspend fun resolvePending(id: String, status: String, now: kotlinx.datetime.Instant): Int
+
     /**
      * Per-account, per-currency net of CONFIRMED transactions in signed minor units
      * (INCOME positive, EXPENSE negative). TRANSFER rows are excluded — they're net-zero

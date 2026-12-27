@@ -25,6 +25,9 @@ data class AddTransactionState(
     val receiptOcrStatus: ReceiptOcrStatus?,
     val isSaving: Boolean,
     val validationError: ValidationError?,
+    val currency: String = "",
+    internal val suggestedAmount: String? = null,
+    internal val suggestedCategoryId: String? = null,
 ) {
     val categoriesForType: ImmutableList<Category>
         get() = if (type == TxType.INCOME) incomeCategories else expenseCategories
@@ -110,7 +113,7 @@ sealed interface AddTransactionEvent {
     data class RemoveReceipt(val id: String) : AddTransactionEvent
     data class SetType(val type: TxType) : AddTransactionEvent
     data class SetDate(val date: LocalDate) : AddTransactionEvent
-    data class SelectCategory(val categoryId: String) : AddTransactionEvent
+    data class SelectCategory(val categoryId: String?) : AddTransactionEvent
     data class ApplySuggestion(val suggestion: ManualEntrySuggestion) : AddTransactionEvent
     data object Save : AddTransactionEvent
 }

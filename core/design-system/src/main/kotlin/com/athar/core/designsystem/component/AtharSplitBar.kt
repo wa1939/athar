@@ -50,8 +50,8 @@ fun AtharSplitBar(
     val theme = AtharTheme
     val fraction = incomeFraction.coerceIn(0f, 1f)
     val text = if (onCanopy) theme.colors.heroSub else theme.colors.ink
-    val barIncome = if (onCanopy) theme.colors.heroInk else theme.colors.olive
-    val barExpense = if (onCanopy) Color.Black.copy(alpha = 0.28f) else theme.colors.ember
+    val barIncome = if (onCanopy) Color(0xFFFFF8EC) else theme.colors.olive
+    val barExpense = if (onCanopy) Color(0xFF412806) else theme.colors.ember
     val track = if (onCanopy) Color.Black.copy(alpha = 0.12f) else theme.colors.surface3
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -69,8 +69,8 @@ fun AtharSplitBar(
                 .clip(CircleShape)
                 .background(track),
         ) {
-            Row(Modifier.fillMaxWidth().fillMaxHeight()) {
-                if (empty) Unit else if (fraction > 0f) Box(Modifier.weight(fraction).fillMaxHeight().background(barIncome))
+            if (!empty) Row(Modifier.fillMaxWidth().fillMaxHeight()) {
+                if (fraction > 0f) Box(Modifier.weight(fraction).fillMaxHeight().background(barIncome))
                 if (fraction < 1f) Box(Modifier.weight(1f - fraction).fillMaxHeight().background(barExpense))
             }
         }

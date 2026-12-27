@@ -9,5 +9,5 @@
     <string name="trends_evidence_back">رجوع</string>
 
     <!-- Target-vs-actual disclosure: the gap is explicitly the 12-month average vs the monthly target. -->
-    <string name="trends_variance_average_vs_target">المتوسط (١٢ شهرًا) مقابل الهدف %1$s</string>
+    <string name="trends_variance_average_vs_target">المتوسط (12 شهرًا) مقابل الهدف %1$s</string>
 </resources>

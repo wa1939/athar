@@ -160,6 +160,43 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `backup confirmation requires exact match or explicit replacement consent`() {
+        assertThat(backupReady(false, "abc", "abc ", false)).isFalse()
+        assertThat(backupReady(false, "abc", "abc", false)).isTrue()
+        assertThat(backupReady(true, "abc", "", false)).isFalse()
+        assertThat(backupReady(true, "abc", "", true)).isTrue()
+        assertThat(backupReady(true, " ", "", true)).isFalse()
+    }
+
+    @Test
+    fun `revoked file access is a recoverable failure without exposing the path`() = runTest {
+        val bytes: ByteArray? = documentIo { throw SecurityException("private path") }
+        assertThat(bytes).isNull()
+        assertThat(documentIo { "retry" }).isEqualTo("retry")
+    }
+
+    @Test
+    fun `rescan failure reports the count already cleared`() = runTest(mainDispatcher) {
+        val vm = settingsViewModel(
+            transactions = FakeTransactionRepository(clearPendingResult = 3),
+            backfill = FakeSmsBackfillTrigger { throw SecurityException("denied") },
+        )
+        vm.rescanAndClean()
+        vm.rescanStatus.first { it !is RescanStatus.Working }
+        assertThat(vm.rescanStatus.value).isEqualTo(RescanStatus.Failed(3))
+    }
+
+    @Test
+    fun `double tap cannot clear a newly rebuilt pending queue`() = runTest(mainDispatcher) {
+        var clears = 0
+        val vm = settingsViewModel(transactions = FakeTransactionRepository(onClearPending = { clears++ }))
+        vm.rescanAndClean()
+        vm.rescanAndClean()
+        vm.rescanStatus.first { it !is RescanStatus.Working }
+        assertThat(clears).isEqualTo(1)
+    }
+
+    @Test
     fun `rescan and clean clears pending before backfill`() = runTest(mainDispatcher) {
         val calls = mutableListOf<String>()
         val transactions = FakeTransactionRepository(
@@ -173,7 +210,7 @@ class SettingsViewModelTest {
         )
 
         viewModel.rescanAndClean()
-        advanceUntilIdle()
+        viewModel.rescanStatus.first { it !is RescanStatus.Working }
 
         assertThat(calls).containsExactly("clear", "backfill").inOrder()
         assertThat(viewModel.rescanStatus.value).isEqualTo(RescanStatus.Done(clearedPending = 7))

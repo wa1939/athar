@@ -5,6 +5,7 @@ import com.athar.core.data.db.dao.TransactionDao
 import com.athar.core.data.db.entity.TransactionEntity
 import com.athar.core.data.mapper.toDomain
 import com.athar.core.data.rules.LocalCategoryRuleLearner
+import com.athar.core.domain.model.TxStatus
 import com.athar.core.domain.repo.ActivityAction
 import com.athar.core.domain.repo.ActivityLogRepository
 import com.athar.core.domain.repo.WidgetRefresher
@@ -51,6 +52,18 @@ class TransactionIngestRepositoryTest {
             activity.record(match { it.entityId == stored.id && it.action == ActivityAction.CREATE })
         }
         coVerify(exactly = 0) { learner.maybeLearnFrom(any()) }
+        verify(exactly = 1) { widgets.requestRefresh() }
+    }
+
+    @Test
+    fun `only the winning pending decision records activity and requests refresh`() = runTest {
+        coEvery { dao.resolvePending("tx", "CONFIRMED", now) } returnsMany listOf(1, 0)
+        coEvery { dao.resolvePending("tx", "DISMISSED", now) } returns 0
+        assertThat(repository.resolvePending("tx", TxStatus.CONFIRMED)).isTrue()
+        assertThat(repository.resolvePending("tx", TxStatus.CONFIRMED)).isFalse()
+        assertThat(repository.resolvePending("tx", TxStatus.DISMISSED)).isFalse()
+        coVerify(exactly = 1) { activity.record(any()) }
+        coVerify { activity.record(match { it.action == ActivityAction.CONFIRM && it.entityId == "tx" }) }
         verify(exactly = 1) { widgets.requestRefresh() }
     }
 
