@@ -231,4 +231,7 @@
     <string name="queue_edit">Edit</string>
     <string name="queue_all">All</string>
     <string name="queue_count">%1$s of %2$s</string>
+    <string name="today_bulk_dismiss_all_confirm_title">Dismiss all pending transactions?</string>
+    <string name="today_bulk_dismiss_all_confirm_body">This removes all pending transactions from review. You can restore them later in Settings.</string>
+    <string name="today_bulk_dismiss_cancel">Cancel</string>
 </resources>

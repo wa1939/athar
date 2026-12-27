@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.glance.GlanceId
 import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
@@ -24,8 +27,9 @@ class TodayWidget : GlanceAppWidget() {
     @Composable
     internal fun TodayLiveContent(context: Context) {
         val refreshToken by WidgetRefreshSignal.revision.collectAsState()
-        val state by produceState<WidgetLoad<WidgetDataLoader.TodaySnapshot>>(WidgetLoad.Loading, refreshToken) {
-            value = loadWidgetState { WidgetDataLoader.loadTodaySnapshot(context) }
+        var state by remember { mutableStateOf<WidgetLoad<WidgetDataLoader.TodaySnapshot>>(WidgetLoad.Loading) }
+        LaunchedEffect(refreshToken) {
+            state = loadWidgetState { WidgetDataLoader.loadTodaySnapshot(context) }
         }
         TodayWidgetContent(context, state, context.widgetsHidden())
     }

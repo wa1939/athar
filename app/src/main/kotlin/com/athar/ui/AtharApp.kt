@@ -292,7 +292,7 @@ fun AtharApp(widgetTarget: String? = null, onWidgetHandled: () -> Unit = {}) {
                         onBack = { navController.popBackStack() },
                         onOpenSmsAudit = { navController.navigate(Routes.SmsAudit) },
                         onOpenUserTemplates = { navController.navigate(Routes.UserTemplates) },
-                        viewModel = navController.settingsAreaViewModel(),
+                        viewModel = navController.settingsAreaViewModel(it),
                     )
                 }
                 composable<Routes.SettingsImportExport>(
@@ -301,7 +301,7 @@ fun AtharApp(widgetTarget: String? = null, onWidgetHandled: () -> Unit = {}) {
                 ) {
                     SettingsImportExportScreen(
                         onBack = { navController.popBackStack() },
-                        viewModel = navController.settingsAreaViewModel(),
+                        viewModel = navController.settingsAreaViewModel(it),
                     )
                 }
                 composable<Routes.SettingsCategorization>(
@@ -310,7 +310,7 @@ fun AtharApp(widgetTarget: String? = null, onWidgetHandled: () -> Unit = {}) {
                 ) {
                     SettingsCategorizationScreen(
                         onBack = { navController.popBackStack() },
-                        viewModel = navController.settingsAreaViewModel(),
+                        viewModel = navController.settingsAreaViewModel(it),
                     )
                 }
                 composable<Routes.UserTemplates> {
@@ -369,8 +369,10 @@ private fun StartupLoading() {
  * or rescan, and every status surface reads the same source.
  */
 @Composable
-private fun NavHostController.settingsAreaViewModel(): SettingsViewModel =
-    hiltViewModel(viewModelStoreOwner = getBackStackEntry(Routes.Settings))
+private fun NavHostController.settingsAreaViewModel(entry: NavBackStackEntry): SettingsViewModel {
+    val owner = remember(entry) { getBackStackEntry(Routes.Settings) }
+    return hiltViewModel(viewModelStoreOwner = owner)
+}
 
 /** Top-level destinations, in dock order (the “+” sits after the second). */
 private val TopLevelTabs: List<String> = listOf("today", "trends", "plan")

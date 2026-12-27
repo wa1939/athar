@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -38,8 +41,9 @@ class PendingWidget : GlanceAppWidget() {
     @Composable
     private fun PendingContent(context: Context) {
         val refreshToken by WidgetRefreshSignal.revision.collectAsState()
-        val snapshot by produceState<WidgetLoad<WidgetDataLoader.PendingSnapshot>>(WidgetLoad.Loading, refreshToken) {
-            value = loadWidgetState { WidgetDataLoader.loadPendingHead(context, max = 3) }
+        var snapshot by remember { mutableStateOf<WidgetLoad<WidgetDataLoader.PendingSnapshot>>(WidgetLoad.Loading) }
+        LaunchedEffect(refreshToken) {
+            snapshot = loadWidgetState { WidgetDataLoader.loadPendingHead(context, max = 3) }
         }
         val s = (snapshot as? WidgetLoad.Ready)?.value
         if (s == null) {
