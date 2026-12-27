@@ -10,15 +10,7 @@ appId: com.athar.personal.debug
 - tapOn: "التالي"
 
 - assertVisible: "خصوصيتك"
-- tapOn: "التالي"
-
-- assertVisible: "قراءة رسائل البنك"
-- tapOn: "التالي"
-
-# Four pages since beta.2x: the last one carries «ابدأ».
-- waitForAnimationToEnd
-- assertVisible: "ابدأ"
-- tapOn: "ابدأ"
+- tapOn: "البدء بالإدخال اليدوي"
 - waitForAnimationToEnd
 
 # After onboarding, Today screen is the landing.

@@ -1,0 +1,15 @@
+<resources>
+    <color name="widget_paper">#F6F1E8</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#17130D</color>
+    <color name="widget_secondary">#4F4638</color>
+    <color name="widget_gold">#8C6224</color>
+    <color name="widget_olive">#56663A</color>
+    <color name="widget_positive">#E6EBD6</color>
+    <color name="widget_well">#EFE8DB</color>
+    <color name="widget_light">#E8C47B</color>
+    <color name="widget_mid">#D8A856</color>
+    <color name="widget_deep">#B8893C</color>
+    <color name="widget_caption">#211506</color>
+    <color name="widget_line">#E9E1D3</color>
+</resources>

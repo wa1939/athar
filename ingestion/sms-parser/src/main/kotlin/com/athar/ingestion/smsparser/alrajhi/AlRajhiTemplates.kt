@@ -6,6 +6,7 @@ import com.athar.ingestion.smsparser.BankTemplate
 import com.athar.ingestion.smsparser.Normalize
 import com.athar.ingestion.smsparser.ParseResult
 import com.athar.ingestion.smsparser.SenderMatcher
+import com.athar.ingestion.smsparser.SmsMoney
 import kotlinx.datetime.Instant
 import java.math.BigDecimal
 
@@ -266,8 +267,8 @@ class AlRajhiGenericAmountTemplate : BankTemplate {
     override val id: String = "al-rajhi-generic-amount"
     override val senderMatcher: SenderMatcher = AL_RAJHI_SENDERS
 
-    private val amount = Regex("""(?:Amount|المبلغ|مبلغ)\s*[:\s]\s*(?:SAR\s+|SR\s+)?([\d.,]+)(?:\s*SAR|\s*SR|\s*ر\.?\s*س)?""", RegexOption.IGNORE_CASE)
-    private val isIncome = Regex("""(?:Credit|Deposit|Salary|ايداع|إيداع|وارد|راتب)""", RegexOption.IGNORE_CASE)
+    private val amount = Regex("""(?:Amount|المبلغ|مبلغ)\s*[:\s]\s*""", RegexOption.IGNORE_CASE)
+    private val isIncome = Regex("""(?:Credit(?!\s+Card)|Deposit|Salary|ايداع|إيداع|وارد|راتب)""", RegexOption.IGNORE_CASE)
     private val isTransfer = Regex("""(?:Transfer|Wire|تحويل|حوالة|حوالتكم|حوالتك|الحوالة)""", RegexOption.IGNORE_CASE)
     private val isWithdrawal = Regex("""(?:ATM|سحب\s*:\s*صراف|سحب\s+صراف|سحب\s+نقدي)""", RegexOption.IGNORE_CASE)
     private val party = Regex(
@@ -285,9 +286,7 @@ class AlRajhiGenericAmountTemplate : BankTemplate {
 
     override fun tryParse(body: String, receivedAt: Instant): ParseResult {
         val normalized = Normalize.digits(body)
-        val amountRaw = amount.find(normalized)?.groupValues?.get(1)
-            ?: return ParseResult.Failed("no Amount: field", listOf(id))
-        val parsedAmount = runCatching { BigDecimal(amountRaw.replace(",", "")) }.getOrNull()
+        val parsedAmount = amount.findAll(normalized).firstNotNullOfOrNull { SmsMoney.literalAt(normalized, it.range.last + 1) }
             ?: return ParseResult.Failed("amount unparseable", listOf(id))
 
         val type = when {
@@ -307,7 +306,7 @@ class AlRajhiGenericAmountTemplate : BankTemplate {
         }
         return ParseResult.Success(
             type = type,
-            amount = Money.of(parsedAmount),
+            amount = parsedAmount,
             merchant = merchant.takeIf { type == TxType.EXPENSE },
             counterparty = counterparty.takeUnless { type == TxType.EXPENSE },
             balanceAfter = null,

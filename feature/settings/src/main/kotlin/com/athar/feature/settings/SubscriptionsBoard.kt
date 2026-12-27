@@ -122,10 +122,9 @@ internal fun SubscriptionsBoard(rules: List<RecurringRule>, onOpenRule: (Recurri
     val locale = currentUiLocale()
     val displayCurrency = LocalDisplayCurrency.current
     val today = remember { LocalDate.now() }
-    var shown by remember { mutableStateOf(YearMonth.from(today)) }
+    var shown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(YearMonth.from(today)) }
     var chooser by remember { mutableStateOf<List<SubscriptionOccurrence>?>(null) }
     val occurrences = remember(rules, shown, today) { subscriptionOccurrences(rules, shown, today) }
-    if (occurrences.isEmpty()) return
 
     val tints = AtharTint.entries
     val tintOf: (RecurringRule) -> AtharTint = { rule -> tints[tintIndexFor(rule.id, tints.size)] }
@@ -156,12 +155,14 @@ internal fun SubscriptionsBoard(rules: List<RecurringRule>, onOpenRule: (Recurri
 
     Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
         // Hero — current month only; a past month shows scheduled due dates without payment claims.
-        if (hero != null) {
+        if (occurrences.isEmpty()) {
+            AtharText(stringResource(R.string.settings_subs_empty_month), style = theme.typography.body)
+        } else if (hero != null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
                 AtharText(text = stringResource(R.string.settings_subs_remaining), style = theme.typography.overline, color = theme.colors.muted)
                 AtharNumber(money = Money.of(hero.remaining, displayCurrency), landmark = true)
-                val progress = stringResource(R.string.settings_subs_progress, hero.paidCount, hero.total)
-                val other = if (hero.otherCount > 0) " · +${hero.otherCount}" else ""
+                val progress = stringResource(R.string.settings_subs_generated, hero.paidCount, hero.total)
+                val other = if (hero.otherCount > 0) " · " + stringResource(R.string.settings_subs_fx, hero.otherCount) else ""
                 AtharText(text = progress + other, style = theme.typography.caption, color = theme.colors.muted)
             }
         } else {

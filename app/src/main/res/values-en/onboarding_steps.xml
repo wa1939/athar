@@ -1,0 +1,15 @@
+<resources>
+    <string name="setup_step">Step %1$s of %2$s</string>
+    <string name="setup_manual">Start with manual entry</string>
+    <string name="setup_intro">Track your spending and see where your money goes.</string>
+    <string name="setup_how">Start manually or choose how to add transactions. You can change this later in Settings.</string>
+    <string name="setup_skip">Skip SMS</string>
+    <string name="setup_options">Setup options</string>
+    <string name="setup_optional">Optional</string>
+    <string name="setup_confirm">Add transactions now?</string>
+    <string name="setup_review">This adds valid rows immediately. To review rows first, cancel and use Settings → Import and export after setup.</string>
+    <string name="setup_cancel">Cancel</string>
+    <string name="setup_failure">Import failed. Check the file or choose another one.</string>
+    <string name="setup_sms">Athar processes SMS on this device to record bank transactions. You can review message text in the SMS log and revoke access in device settings.</string>
+    <string name="setup_save_failed">Could not save setup. Try again.</string>
+</resources>

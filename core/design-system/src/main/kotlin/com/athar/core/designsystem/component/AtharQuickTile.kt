@@ -48,7 +48,7 @@ fun AtharQuickTile(
         shape = theme.shapes.card,
         color = theme.colors.surface,
         border = if (theme.colors.isDark) BorderStroke(1.dp, theme.colors.divider) else null,
-        shadowElevation = if (theme.colors.isDark) 0.dp else 6.dp,
+        shadowElevation = if (theme.colors.isDark) 0.dp else 2.dp,
     ) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp)) {
             Box(Modifier.size(36.dp)) {
@@ -67,7 +67,7 @@ fun AtharQuickTile(
                             .align(Alignment.TopEnd)
                             .offset(x = 2.dp, y = (-6).dp)
                             .clip(CircleShape)
-                            .background(theme.colors.crimson)
+                            .background(Color(0xFF912D29))
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                     ) {
                         Text(

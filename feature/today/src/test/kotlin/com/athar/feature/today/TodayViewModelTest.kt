@@ -488,6 +488,65 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `suggestions require a loaded clean audit for imported rows`() {
+        val cafe = Fixtures.category(id = "cat-cafe", name = "Cafe", nameAr = "مقهى", kind = CategoryKind.EXPENSE)
+        val history = transaction("history", TxType.EXPENSE, Money.of("22")).copy(
+            merchant = "Brew Lab", merchantNormalized = "brew lab", categoryId = cafe.id,
+        )
+        val pending = history.copy(id = "pending", source = IngestSource.SMS, status = TxStatus.PENDING, categoryId = null)
+        fun suggestions(audit: ReviewAudit?) = buildPendingCategorySuggestions(
+            listOf(pending), listOf(history), listOf(cafe), audit,
+        )
+        assertThat(suggestions(null)).isEmpty()
+        assertThat(suggestions(ReviewAudit())).isEmpty()
+        val clean = ReviewAudit(verified = setOf(pending.id))
+        assertThat(suggestions(clean)).containsKey(pending.id)
+        for (hint in ReviewHint.entries) {
+            assertThat(suggestions(clean.copy(hints = mapOf(pending.id to hint)))).isEmpty()
+        }
+    }
+
+    @Test
+    fun `refresh moves pulse and reporting month together on the same view model`() = runTest(mainDispatcher) {
+        val clock = object : Clock {
+            var instant = Instant.parse("2026-06-29T10:00:00Z")
+            override fun now() = instant
+        }
+        val vm = TodayViewModel(
+            FakeTransactionRepository(), RecordingCategoryRuleRepository(), TodayFakeCategoryRepository(emptyList()),
+            FakeUserPreferencesRepository(30, 6), FakeAccountRepository(Money.of("5000")), clock, EmptyDeclaredPositions,
+        )
+        assertThat(vm.state.first { !it.isLoading }.pulse!!.days.last().date).isEqualTo(LocalDate(2026, 6, 29))
+        for (date in listOf(LocalDate(2026, 6, 30), LocalDate(2026, 7, 1))) {
+            clock.instant = Instant.parse("${date}T10:00:00Z")
+            vm.refreshReportingDate()
+            val state = vm.state.first { it.pulse?.days?.last()?.date == date }
+            assertThat(state.month).isEqualTo(java.time.YearMonth.of(date.year, date.monthNumber))
+        }
+    }
+
+    @Test
+    fun `near duplicates are excluded from inline suggestions and both apply paths`() = runTest(mainDispatcher) {
+        val cafe = Fixtures.category(id = "cat-cafe", name = "Cafe", nameAr = "مقهى", kind = CategoryKind.EXPENSE)
+        val history = transaction("history", TxType.EXPENSE, Money.of("22")).copy(
+            merchant = "Brew Lab", merchantNormalized = "brew lab", categoryId = cafe.id,
+        )
+        val row = history.copy(id = "one", occurredAt = FixedClock.now(), status = TxStatus.PENDING, categoryId = null)
+        val transactions = FakeTransactionRepository(currentConfirmed = listOf(history), pending = listOf(row, row.copy(id = "two")))
+        val vm = TodayViewModel(
+            transactions, RecordingCategoryRuleRepository(), TodayFakeCategoryRepository(listOf(cafe)),
+            FakeUserPreferencesRepository(30, 6), FakeAccountRepository(Money.of("5000")), FixedClock, EmptyDeclaredPositions,
+        )
+        val state = vm.state.first { !it.isLoading }
+        vm.onEvent(TodayEvent.ApplyPendingCategorySuggestion(row.id))
+        vm.onEvent(TodayEvent.BulkApplyPendingCategorySuggestions)
+        advanceUntilIdle()
+        assertThat(transactions.upserts).isEmpty()
+        assertThat(state.pendingCategorySuggestions).isEmpty()
+        assertThat(state.pendingCategorySuggestionSummary).isEmpty()
+    }
+
+    @Test
     fun `apply pending category suggestion confirms one row without learning a rule`() = runTest(mainDispatcher) {
         val cafe = Fixtures.category(
             id = "cat-cafe",

@@ -4,31 +4,21 @@ import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.action.actionStartActivity
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.layout.Box
-import androidx.glance.layout.Column
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.height
-import androidx.glance.layout.padding
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.athar.feature.widgets.*
 
 class TodayWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent { GlanceTheme { TodayLiveContent(context) } }
     }
@@ -37,10 +27,11 @@ class TodayWidget : GlanceAppWidget() {
     @Composable
     internal fun TodayLiveContent(context: Context) {
         val refreshToken by WidgetRefreshSignal.revision.collectAsState()
-        val state by produceState<WidgetLoad<WidgetDataLoader.TodaySnapshot>>(WidgetLoad.Loading, refreshToken) {
-            value = loadWidgetState { WidgetDataLoader.loadTodaySnapshot(context) }
+        var state by remember { mutableStateOf<WidgetLoad<WidgetDataLoader.TodaySnapshot>>(WidgetLoad.Loading) }
+        LaunchedEffect(refreshToken) {
+            state = loadWidgetState { WidgetDataLoader.loadTodaySnapshot(context) }
         }
-        TodayWidgetContent(context, state)
+        TodayWidgetContent(context, state, context.widgetsHidden())
     }
 
     /**
@@ -49,41 +40,20 @@ class TodayWidget : GlanceAppWidget() {
      * one visual definition.
      */
     @Composable
-    internal fun TodayWidgetContent(context: Context, state: WidgetLoad<WidgetDataLoader.TodaySnapshot>) {
-        Box(GlanceModifier.fillMaxSize().background(WidgetColors.Parchment).padding(16.dp)
-            .clickable(actionStartActivity(appLaunchComponent(context)))) {
-            when (val loaded = state) {
-                WidgetLoad.Loading -> Text(context.getString(R.string.widget_loading))
-                WidgetLoad.Unavailable -> Text(context.getString(R.string.widget_unavailable))
-                is WidgetLoad.Ready -> TodayReadyContent(context, loaded.value)
+    internal fun TodayWidgetContent(
+        context: Context,
+        state: WidgetLoad<WidgetDataLoader.TodaySnapshot>,
+        hidden: Boolean = context.widgetsHidden(),
+    ) {
+        when (state) {
+            WidgetLoad.Loading -> WidgetStatus(context, loading = true)
+            WidgetLoad.Unavailable -> WidgetStatus(context, loading = false)
+            is WidgetLoad.Ready -> {
+                val s = state.value
+                SummaryCard(context, s.localeTag, hidden, s.todayNet, s.declaredPosition, pending = s.pendingCount)
             }
         }
     }
-
-    /** Ready-state money tree, reused verbatim by the session and one-shot composers. */
-    @Composable
-    internal fun TodayReadyContent(context: Context, s: WidgetDataLoader.TodaySnapshot) {
-        val strings = context.widgetLocaleContext(s.localeTag)
-        Column(GlanceModifier.fillMaxSize()) {
-            Text(strings.getString(R.string.widget_today_title), style = TextStyle(color = ColorProvider(WidgetColors.Muted), fontSize = 11.sp))
-            Spacer(GlanceModifier.height(4.dp))
-            Text(widgetMoneyText(s.todayNet, s.localeTag), style = TextStyle(
-                color = ColorProvider(WidgetColors.Ink), fontSize = 22.sp, fontWeight = FontWeight.Bold))
-            Spacer(GlanceModifier.height(8.dp))
-            val position = s.declaredPosition
-            if (position != null) {
-                Text(strings.getString(R.string.widget_declared_position, position.asOfDate),
-                    style = TextStyle(color = ColorProvider(WidgetColors.Muted), fontSize = 11.sp))
-                Text(widgetMoneyText(position.net, s.localeTag),
-                    style = TextStyle(color = ColorProvider(WidgetColors.Ink), fontSize = 15.sp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun WidgetLine(label: String, value: String) {
-    Text("$label: $value", style = TextStyle(color = ColorProvider(WidgetColors.Muted), fontSize = 13.sp))
 }
 
 class TodayWidgetReceiver : GlanceAppWidgetReceiver() {

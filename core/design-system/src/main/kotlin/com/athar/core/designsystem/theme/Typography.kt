@@ -114,7 +114,7 @@ internal val AtharTypographyDefaults = AtharTypography(
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.8.sp,
+        letterSpacing = 0.sp,
     ),
     money = TextStyle(
         fontFamily = ThmanyahSans,

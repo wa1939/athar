@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_reduce">Compact view</string>
+    <string name="widget_expand">Detailed view</string>
+</resources>

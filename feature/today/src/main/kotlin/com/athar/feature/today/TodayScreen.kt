@@ -20,9 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import com.athar.core.designsystem.component.AtharEmptyState
 import com.athar.core.designsystem.component.AtharListRow
 import com.athar.core.designsystem.component.AtharNumber
@@ -37,10 +42,22 @@ fun TodayScreen(
     onOpenRepeatedBacklog: () -> Unit = {},
     modifier: Modifier = Modifier,
     addRequest: Int = 0,
+    widgetTransaction: String? = null,
+    widgetReview: Boolean? = null,
+    onWidgetHandled: () -> Unit = {},
     onOpenRecurring: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val reviewAudit by viewModel.reviewAudit.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(viewModel.refreshReportingDate())
+            }
+        }
+    }
     val backfill by viewModel.lastBackfill.collectAsStateWithLifecycle()
     val pendingSuggestionApply by viewModel.lastPendingSuggestionApply.collectAsStateWithLifecycle()
     var showAddSheet by remember { mutableStateOf(false) }
@@ -68,7 +85,17 @@ fun TodayScreen(
     }
 
     TodayContent(
+        audit = reviewAudit,
         state = state,
+        widgetReview = if (widgetTransaction != null && state.isLoading) null else widgetReview,
+        onWidgetHandled = {
+            if (widgetReview != null) {
+                showAddSheet = false
+                // Only a still-pending row can be opened. Never post or dismiss on an intent.
+                editing = state.pending.firstOrNull { it.id == widgetTransaction }
+            }
+            onWidgetHandled()
+        },
         onOpenRecurring = onOpenRecurring,
         backfill = backfill,
         pendingSuggestionApply = pendingSuggestionApply,
@@ -83,6 +110,7 @@ fun TodayScreen(
                     editing = state.today.firstOrNull { it.id == event.id }
                         ?: state.recent.firstOrNull { it.id == event.id }
                         ?: state.pending.firstOrNull { it.id == event.id }
+                        ?: state.pulse?.days?.firstNotNullOfOrNull { day -> day.rows.find { it.id == event.id } }
                 }
                 else -> viewModel.onEvent(event)
             }
@@ -125,14 +153,29 @@ fun TodayScreen(
 internal fun TodayContent(
     state: TodayState,
     onEvent: (TodayEvent) -> Unit,
+    audit: ReviewAudit? = null,
     modifier: Modifier = Modifier,
     backfill: TodayViewModel.BackfillEvent? = null,
     pendingSuggestionApply: TodayViewModel.PendingSuggestionApplyEvent? = null,
     onClearBackfill: () -> Unit = {},
     onClearPendingSuggestionApply: () -> Unit = {},
+    widgetReview: Boolean? = null,
+    onWidgetHandled: () -> Unit = {},
     onOpenRecurring: () -> Unit = {},
 ) {
     val theme = AtharTheme
+    var reviewing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(widgetReview) {
+        if (widgetReview != null) {
+            reviewing = widgetReview
+            onWidgetHandled()
+        }
+    }
+    val homeScroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    if (reviewing) {
+        PendingReview(state, onEvent, onBack = { reviewing = false }, modifier = modifier, audit = audit)
+        return
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -141,8 +184,15 @@ internal fun TodayContent(
         val rows = remember(state) { buildTodayRows(state) }
         // Aurum: the canopy is fixed and reports the height it occupies less the card overlap, so
         // the first row simply starts there and rides up over the gradient's bottom edge.
-        if (!state.isLoading) TodayCanopy(state)
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        val compact = config.screenHeightDp < 600 || config.fontScale > 1.2f
+        if (state.isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                AtharText(stringResource(R.string.pulse_loading), color = theme.colors.muted)
+            }
+        } else if (!compact) TodayCanopy(state)
         LazyColumn(
+            state = homeScroll,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(
                 start = theme.spacing.m, end = theme.spacing.m, top = theme.spacing.m,
@@ -150,6 +200,9 @@ internal fun TodayContent(
             ),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
         ) {
+            if (compact && !state.isLoading) item(key = "scrolling-canopy") {
+                TodayCanopy(state, Modifier.clip(theme.shapes.group))
+            }
             backfill?.let {
                 item(key = "toast-backfill") {
                     CategoryBackfillToast(
@@ -170,6 +223,7 @@ internal fun TodayContent(
             items(rows, key = { it.key }) { row ->
                 TodayRowItem(
                     row = row,
+                    onReview = { reviewing = true },
                     state = state,
                     onEvent = onEvent,
                     onOpenRecurring = onOpenRecurring,
@@ -184,6 +238,7 @@ internal fun TodayContent(
 @Composable
 private fun TodayRowItem(
     row: TodayRow,
+    onReview: () -> Unit,
     state: TodayState,
     onEvent: (TodayEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -194,9 +249,9 @@ private fun TodayRowItem(
         TodayRow.Header -> Header(
             state = state,
             onOpenHistory = { onEvent(TodayEvent.OpenHistory) },
-            onAdd = { onEvent(TodayEvent.AddManual) },
+            onEdit = { onEvent(TodayEvent.OpenTransaction(it)) },
             onOpenRecurring = onOpenRecurring,
-            onReview = { state.pending.firstOrNull()?.let { onEvent(TodayEvent.OpenTransaction(it.id)) } },
+            onReview = onReview,
         )
 
         is TodayRow.PendingHeader -> PendingTrayHeader(

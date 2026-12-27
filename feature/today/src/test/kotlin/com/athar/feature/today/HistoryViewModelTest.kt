@@ -717,7 +717,7 @@ class HistoryViewModelTest {
     }
 }
 
-private class HistoryFakeTransactionRepository(rows: List<Transaction>) : TransactionRepository {
+internal class HistoryFakeTransactionRepository(rows: List<Transaction>) : TransactionRepository {
     private val rowsById = rows.associateBy { it.id }.toMutableMap()
     private val rowsFlow = MutableStateFlow(rowsById.values.toList())
     val upserts = mutableListOf<Transaction>()

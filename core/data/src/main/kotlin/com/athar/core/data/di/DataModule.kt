@@ -59,6 +59,7 @@ import com.athar.core.domain.repo.SavedFinancialPlanRepository
 import com.athar.core.domain.repo.SmsAuditRepository
 import com.athar.core.domain.repo.SupportDiagnosticsExportTrigger
 import com.athar.core.domain.repo.TaxExportTrigger
+import com.athar.core.domain.repo.PendingTransactionResolver
 import com.athar.core.domain.repo.TransactionRepository
 import com.athar.core.domain.repo.ReceiptAttachmentRepository
 import com.athar.core.domain.repo.UserPreferencesRepository
@@ -155,6 +156,9 @@ internal abstract class RepositoryModule {
 
     @Binds @Singleton
     abstract fun bindTransactionRepository(impl: TransactionRepositoryImpl): TransactionRepository
+
+    @Binds @Singleton
+    abstract fun bindPendingTransactionResolver(impl: TransactionRepositoryImpl): PendingTransactionResolver
 
     @Binds @Singleton
     abstract fun bindReceiptAttachmentRepository(impl: ReceiptAttachmentRepositoryImpl): ReceiptAttachmentRepository

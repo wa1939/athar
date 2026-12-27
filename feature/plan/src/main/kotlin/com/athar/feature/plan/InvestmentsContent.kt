@@ -9,12 +9,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.designsystem.component.AtharCard
+import com.athar.core.designsystem.component.AtharSegment
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.theme.AtharTheme
 import com.athar.feature.plan.investments.PoolBreakdown
@@ -24,7 +28,6 @@ import com.athar.feature.plan.portfolio.PortfolioRejectMessage
 import com.athar.feature.plan.portfolio.PortfolioTextAction
 import com.athar.feature.plan.portfolio.PortfolioWorkbenchResult
 import com.athar.feature.plan.position.PositionSection
-import androidx.compose.ui.Modifier
 
 /** Initial query absence is not evidence that the user's stored portfolio list is empty. */
 internal fun portfolioListMessage(isLoading: Boolean, hasPortfolios: Boolean): Int? = when {
@@ -32,6 +35,8 @@ internal fun portfolioListMessage(isLoading: Boolean, hasPortfolios: Boolean): I
     isLoading -> R.string.plan_portfolio_loading
     else -> R.string.plan_portfolio_empty_hint
 }
+
+private enum class InvestmentArea { POOLS, PORTFOLIOS, POSITION }
 
 @Composable
 fun InvestmentsContent(viewModel: InvestmentsViewModel = hiltViewModel(), onPositionChanged: () -> Unit = {}) {
@@ -41,25 +46,39 @@ fun InvestmentsContent(viewModel: InvestmentsViewModel = hiltViewModel(), onPosi
     var addContributorTo by remember { mutableStateOf<PoolRow?>(null) }
     var creatingPortfolio by remember { mutableStateOf(false) }
     var deletingPortfolio by remember { mutableStateOf<PortfolioRow?>(null) }
+    var area by rememberSaveable { mutableStateOf(InvestmentArea.POOLS) }
     val openedPortfolioId = state.portfolioOpen?.planId
     LaunchedEffect(openedPortfolioId) {
-        if (openedPortfolioId != null) onPositionChanged()
+        if (openedPortfolioId != null) {
+            area = InvestmentArea.PORTFOLIOS
+            onPositionChanged()
+        }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.l)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (state.portfolioOpen == null) {
+            PlanChoices(listOf(
+                AtharSegment(InvestmentArea.POOLS, stringResource(R.string.plan_overview_pools)),
+                AtharSegment(InvestmentArea.PORTFOLIOS, stringResource(R.string.plan_overview_portfolios)),
+                AtharSegment(InvestmentArea.POSITION, stringResource(R.string.plan_overview_position)),
+            ), area, onSelect = { area = it; onPositionChanged() })
+            state.writeProblem?.let { InvestmentWriteMessage(it) }
+        }
+        if (state.portfolioOpen == null && area == InvestmentArea.POSITION) {
+            PositionSection(onPositionChanged = onPositionChanged)
+        }
+        if (state.portfolioOpen == null && area == InvestmentArea.POOLS) {
             AtharCard {
                 Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-                    AtharText(stringResource(R.string.plan_investments_title), style = theme.typography.headline)
+                    AtharText(stringResource(R.string.plan_investments_title), style = theme.typography.title)
                     AtharText(stringResource(R.string.plan_investments_subtitle), style = theme.typography.body, color = theme.colors.muted)
                     InvestmentPrimaryButton(stringResource(R.string.plan_investments_add_pool)) { creatingPool = true }
                 }
             }
-            PositionSection(onPositionChanged = onPositionChanged)
-            state.writeProblem?.let { InvestmentWriteMessage(it) }
             if (state.pools.isEmpty() && !state.isLoading) {
                 AtharText(stringResource(R.string.plan_investments_empty), color = theme.colors.muted)
             }
-            state.pools.forEach { row ->
+            val matches = PlanSearch(state.pools, R.string.plan_overview_pools) { it.pool.name }
+            matches.forEach { row ->
                 InvestmentPoolCard(
                     row = row,
                     breakdown = state.breakdowns.firstOrNull { it.poolId == row.pool.id } ?: PoolBreakdown.empty(row.pool),
@@ -70,7 +89,7 @@ fun InvestmentsContent(viewModel: InvestmentsViewModel = hiltViewModel(), onPosi
                 )
             }
         }
-        PortfolioSection(
+        if (state.portfolioOpen != null || area == InvestmentArea.PORTFOLIOS) PortfolioSection(
             state = state,
             onCreateRequest = { creatingPortfolio = true },
             onDeleteRequest = { deletingPortfolio = it },
@@ -116,7 +135,7 @@ fun InvestmentsContent(viewModel: InvestmentsViewModel = hiltViewModel(), onPosi
     }
 }
 
-/** Dated-securities portfolios (saved PORTFOLIO documents) under the untouched family pools. */
+/** Dated-securities portfolios (saved PORTFOLIO documents) separate from family pools. */
 @Composable
 private fun PortfolioSection(
     state: InvestmentsState,
@@ -132,13 +151,14 @@ private fun PortfolioSection(
     }
     AtharCard {
         Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.s)) {
-            AtharText(stringResource(R.string.plan_portfolio_section_title), style = theme.typography.headline)
+            AtharText(stringResource(R.string.plan_portfolio_section_title), style = theme.typography.title)
             InvestmentPrimaryButton(stringResource(R.string.plan_portfolio_section_create)) { onCreateRequest() }
             state.portfolioProblem?.let { PortfolioRejectMessage(it) }
             portfolioListMessage(state.isLoading, state.portfolios.isNotEmpty())?.let { message ->
                 AtharText(stringResource(message), style = theme.typography.caption, color = theme.colors.muted)
             }
-            state.portfolios.forEach { row ->
+            val matches = PlanSearch(state.portfolios, R.string.plan_overview_portfolios) { "${it.title} ${it.currency}" }
+            matches.forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -155,8 +175,8 @@ private fun PortfolioSection(
                             style = theme.typography.caption,
                             color = when (row.state) {
                                 is PortfolioDocState.Ready -> theme.colors.olive
-                                is PortfolioDocState.Rejected -> theme.colors.ember
-                                PortfolioDocState.Unavailable -> theme.colors.dust
+                                is PortfolioDocState.Rejected -> theme.colors.goldInk
+                                PortfolioDocState.Unavailable -> theme.colors.goldInk
                             },
                         )
                         AtharText(

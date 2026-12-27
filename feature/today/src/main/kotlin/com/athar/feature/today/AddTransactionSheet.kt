@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -34,14 +35,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.designsystem.component.AtharAmountField
-import com.athar.core.designsystem.component.AtharCategoryPicker
-import com.athar.core.designsystem.component.AtharPickerItem
 import com.athar.core.designsystem.component.AtharSegment
 import com.athar.core.designsystem.component.AtharSegmentedControl
 import com.athar.core.designsystem.component.AtharText
@@ -125,10 +125,16 @@ private fun AddTransactionForm(
     contentPadding: PaddingValues,
 ) {
     val theme = AtharTheme
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.validationError) {
+        if (state.validationError != null) scroll.animateScrollTo(0)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.92f)
             .imePadding()
+            .navigationBarsPadding()
             .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
     ) {
@@ -136,10 +142,10 @@ private fun AddTransactionForm(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
-            AtharText(text = stringResource(R.string.add_tx_title), style = theme.typography.headline)
+            EditorHeading(stringResource(R.string.add_tx_title), state.date)
 
             AtharSegmentedControl(
                 segments = listOf(
@@ -150,16 +156,9 @@ private fun AddTransactionForm(
                 onSelect = { onEvent(AddTransactionEvent.SetType(it)) },
             )
 
-            QuickEntryRow(
-                value = state.quickEntry,
-                error = state.quickEntryError,
-                onValueChange = { onEvent(AddTransactionEvent.SetQuickEntry(it)) },
-                onApply = { onEvent(AddTransactionEvent.ApplyQuickEntry) },
-                onVoiceClick = onVoiceClick,
-            )
-
             AtharAmountField(
                 value = state.amount,
+                label = state.currency.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.editor035_amount_currency, it) },
                 onValueChange = { onEvent(AddTransactionEvent.SetAmount(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 isError = state.validationError == ValidationError.AMOUNT_REQUIRED ||
@@ -169,6 +168,16 @@ private fun AddTransactionForm(
                     ValidationError.AMOUNT_INVALID -> stringResource(R.string.add_tx_error_amount_invalid)
                     else -> null
                 },
+            )
+
+            AmountShortcuts(state.amount) { onEvent(AddTransactionEvent.SetAmount(it)) }
+
+            QuickEntryRow(
+                value = state.quickEntry,
+                error = state.quickEntryError,
+                onValueChange = { onEvent(AddTransactionEvent.SetQuickEntry(it)) },
+                onApply = { onEvent(AddTransactionEvent.ApplyQuickEntry) },
+                onVoiceClick = onVoiceClick,
             )
 
             AtharTextField(
@@ -181,24 +190,17 @@ private fun AddTransactionForm(
 
             SuggestionStrip(
                 suggestions = state.visibleMerchantSuggestions,
+                currency = state.currency,
                 onSelect = { onEvent(AddTransactionEvent.ApplySuggestion(it)) },
             )
 
-            AtharText(
-                text = stringResource(R.string.add_tx_label_category_optional),
-                style = theme.typography.caption,
-                color = theme.colors.muted,
-            )
-
-            AtharCategoryPicker(
-                items = state.categoriesForType.map {
-                    AtharPickerItem(key = it.id, labelEn = it.name, labelAr = it.nameAr)
-                },
-                selectedKey = state.selectedCategoryId,
+            EditorCategories(
+                categories = state.categoriesForType,
+                selectedId = state.selectedCategoryId,
+                merchant = state.merchant,
+                type = state.type,
+                suggestions = state.merchantSuggestions,
                 onSelect = { onEvent(AddTransactionEvent.SelectCategory(it)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 200.dp, max = 320.dp),
             )
 
             AtharTextField(
@@ -421,6 +423,7 @@ private fun CompactActionButton(
 @Composable
 private fun SuggestionStrip(
     suggestions: List<ManualEntrySuggestion>,
+    currency: String,
     onSelect: (ManualEntrySuggestion) -> Unit,
 ) {
     if (suggestions.isEmpty()) return
@@ -435,6 +438,7 @@ private fun SuggestionStrip(
         ) { suggestion ->
             SuggestionChip(
                 suggestion = suggestion,
+                currency = currency,
                 onClick = { onSelect(suggestion) },
             )
         }
@@ -444,6 +448,7 @@ private fun SuggestionStrip(
 @Composable
 private fun SuggestionChip(
     suggestion: ManualEntrySuggestion,
+    currency: String,
     onClick: () -> Unit,
 ) {
     val theme = AtharTheme
@@ -463,7 +468,7 @@ private fun SuggestionChip(
             )
             suggestion.amountInput?.let { amount ->
                 AtharText(
-                    text = amount,
+                    text = stringResource(R.string.editor_amount_value, currency, amount),
                     style = theme.typography.caption,
                     color = if (suggestion.type == TxType.INCOME) theme.colors.olive else theme.colors.ember,
                 )
@@ -482,8 +487,8 @@ private fun SaveButton(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.m))
-            .background(theme.colors.ember)
+            .clip(RoundedCornerShape(50))
+            .background(theme.colors.ink)
             .clickable(enabled = !isSaving, onClick = onClick)
             .padding(theme.spacing.m),
         contentAlignment = Alignment.Center,

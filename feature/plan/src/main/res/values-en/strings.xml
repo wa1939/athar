@@ -50,7 +50,7 @@
     <string name="plan_bills_empty_text">No bills scheduled.</string>
     <string name="plan_bills_empty_subtle">Create recurring rules in Settings to see upcoming bills here.</string>
     <string name="plan_bills_summary_title" formatted="true">Due now through %1$s</string>
-    <string name="plan_bills_summary_subtitle" formatted="true">Shown in the list: %1$d, through %2$s</string>
+    <string name="plan_bills_summary_subtitle" formatted="true">Shown in the list: %1$s, through %2$s</string>
     <string name="plan_bills_unknown_title">Pending item</string>
     <string name="plan_bills_cadence_monthly">Monthly</string>
     <string name="plan_bills_cadence_weekly">Weekly</string>

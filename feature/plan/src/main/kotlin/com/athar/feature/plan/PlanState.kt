@@ -44,6 +44,7 @@ data class PlanState(
     val comparison: BudgetComparison? = null,
     val evidence: BudgetEvidence? = null,
     val targetSaveStatus: TargetSaveStatus = TargetSaveStatus.IDLE,
+    val today: LocalDate? = null,
 ) {
     companion object {
         fun empty(month: YearMonth): PlanState = PlanState(

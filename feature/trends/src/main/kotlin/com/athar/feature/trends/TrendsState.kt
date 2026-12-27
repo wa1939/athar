@@ -122,6 +122,9 @@ data class TrendsState(
     val today: kotlinx.datetime.LocalDate? = null,
     val customRangeError: TrendsRangeError? = null,
     val comparisonRangeError: TrendsRangeError? = null,
+    val profiles: List<MerchantProfile> = emptyList(),
+    val pace: SpendingPace? = null,
+    val spending: SpendingLens = SpendingLens(),
 ) {
     // Deltas compare the equal-elapsed comparison populations — never the full headline
     // against a matched prior window. Zero or negative baselines show absolute deltas only.

@@ -6,6 +6,7 @@ import com.athar.ingestion.smsparser.BankTemplate
 import com.athar.ingestion.smsparser.Normalize
 import com.athar.ingestion.smsparser.ParseResult
 import com.athar.ingestion.smsparser.SenderMatcher
+import com.athar.ingestion.smsparser.SmsMoney
 import kotlinx.datetime.Instant
 
 /**
@@ -40,8 +41,8 @@ abstract class StructuredBankTemplate(
         """(?:Amount|المبلغ|مبلغ(?:\s+العملية)?|بمبلغ|قيمة\s+العملية)\s*[:\s]\s*[A-Z]{3}\s+$localizedAmount\s*\(\s*SAR\s+($localizedAmount)\s*\)""",
         RegexOption.IGNORE_CASE,
     )
-    private val amount = Regex(
-        """(?:Amount|المبلغ|مبلغ(?:\s+العملية)?|بمبلغ|قيمة\s+العملية)\s*[:\s]\s*(?:SAR\s+|SR\s+)?([\d., ]+)(?:\s*SAR|\s*SR|\s*ر\.?\s*س)?""",
+    private val amountLabel = Regex(
+        """(?:Amount|المبلغ|مبلغ(?:\s+العملية)?|بمبلغ|قيمة\s+العملية)\s*[:\s]\s*""",
         RegexOption.IGNORE_CASE,
     )
     private val purchaseMarker = Regex(
@@ -61,7 +62,7 @@ abstract class StructuredBankTemplate(
         RegexOption.IGNORE_CASE,
     )
     private val incomeMarker = Regex(
-        """(?:Credit|Deposit|incoming|refund|reversal|حوالة\s+واردة|ايداع|إيداع|وارد|استلام|استرداد)""",
+        """(?:Credit(?!\s+Card)|Deposit|incoming|refund|reversal|حوالة\s+واردة|ايداع|إيداع|وارد|استلام|استرداد)""",
         RegexOption.IGNORE_CASE,
     )
     private val merchantAt = Regex(
@@ -109,11 +110,9 @@ abstract class StructuredBankTemplate(
             return ParseResult.Ignored
         }
 
-        val amountRaw = amountSarInParens.find(normalized)?.groupValues?.get(1)
-            ?: amount.find(normalized)?.groupValues?.get(1)
-            ?: return ParseResult.Failed("amount label not found", listOf(id))
-        val parsedAmount = Normalize.amount(amountRaw)
-            ?: return ParseResult.Failed("amount unparseable: $amountRaw", listOf(id))
+        val money = amountSarInParens.find(normalized)?.groupValues?.get(1)?.let(Normalize::amount)?.let { Money.of(it) }
+            ?: amountLabel.findAll(normalized).firstNotNullOfOrNull { SmsMoney.literalAt(normalized, it.range.last + 1) }
+            ?: return ParseResult.Failed("amount missing or invalid", listOf(id))
 
         val isPurchase = purchaseMarker.containsMatchIn(normalized)
         val isWithdrawal = withdrawalMarker.containsMatchIn(normalized)
@@ -146,7 +145,7 @@ abstract class StructuredBankTemplate(
 
         return ParseResult.Success(
             type = type,
-            amount = Money.of(parsedAmount),
+            amount = money,
             merchant = merchant,
             counterparty = counterparty ?: cardLast4?.let { "Card $it" },
             balanceAfter = null,

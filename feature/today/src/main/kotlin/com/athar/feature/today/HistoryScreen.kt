@@ -1,5 +1,13 @@
 package com.athar.feature.today
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,7 +54,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.designsystem.component.AtharCategoryPicker
 import com.athar.core.designsystem.component.AtharCard
-import com.athar.core.designsystem.component.AtharNumber
 import com.athar.core.designsystem.component.AtharPickerItem
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.component.AtharTextField
@@ -67,6 +74,7 @@ fun HistoryScreen(
 ) {
     val theme = AtharTheme
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val period by viewModel.period.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
     val type by viewModel.type.collectAsStateWithLifecycle()
@@ -83,9 +91,16 @@ fun HistoryScreen(
     var showingAdvancedFilters by remember { mutableStateOf(false) }
     var confirmingBulkDelete by remember { mutableStateOf(false) }
     var deletingSingle by remember { mutableStateOf<Transaction?>(null) }
-    val advancedFilterActive = status != HistoryStatusFilter.ALL ||
+    val advancedFilterActive = period != HistoryPeriod.ALL || status != HistoryStatusFilter.ALL ||
         type != HistoryTypeFilter.ALL ||
         source != HistorySourceFilter.ALL
+
+    val focus = LocalFocusManager.current
+    val hasFilters = advancedFilterActive || query.isNotEmpty() || category != HistoryCategoryFilter.ALL
+    val listState = rememberLazyListState()
+    LaunchedEffect(query, category, status, source, type, period) {
+        listState.scrollToItem(0)
+    }
 
     LaunchedEffect(backfill) {
         if (backfill != null) {
@@ -131,9 +146,15 @@ fun HistoryScreen(
                 BackChip(onBack)
                 AtharText(
                     text = stringResource(R.string.history_overline),
+                    modifier = Modifier.weight(1f),
                     style = theme.typography.overline,
                     color = theme.colors.muted,
                 )
+                if (hasFilters) {
+                    TextButton(onClick = { focus.clearFocus(); viewModel.clearFilters() }) {
+                        AtharText(stringResource(R.string.history_clear_all), color = theme.colors.ink)
+                    }
+                }
             }
 
             backfill?.let {
@@ -159,7 +180,7 @@ fun HistoryScreen(
                 value = query,
                 onValueChange = viewModel::setQuery,
                 label = stringResource(R.string.history_search_label),
-                placeholder = stringResource(R.string.history_search_placeholder),
+                placeholder = stringResource(R.string.history_lookup),
                 modifier = Modifier.fillMaxWidth(),
                 keyboardType = KeyboardType.Text,
             )
@@ -179,6 +200,7 @@ fun HistoryScreen(
                 ),
                 selected = category,
                 onSelect = viewModel::setCategory,
+                wrap = false,
             )
 
             Row(
@@ -200,7 +222,7 @@ fun HistoryScreen(
                             R.string.history_filter_advanced
                         },
                     ),
-                    onClick = { showingAdvancedFilters = true },
+                    onClick = { focus.clearFocus(); showingAdvancedFilters = true },
                     selected = advancedFilterActive,
                 )
                 HistoryActionChip(
@@ -216,58 +238,59 @@ fun HistoryScreen(
                 )
             }
 
-            if (bulkCategory.selectionMode) {
-                BulkSelectionCard(
-                    state = bulkCategory,
-                    onSelectTopRepeatedGroup = viewModel::selectTopRepeatedBacklogGroup,
-                    onSelectVisible = viewModel::selectVisibleRows,
-                    onSelectMatchingMerchant = viewModel::selectMatchingSelectedMerchants,
-                    onApplyTopRepeatedSuggestion = viewModel::applyTopRepeatedBacklogSuggestedCategory,
-                    onApplySafeRepeatedSuggestions = viewModel::applySafeRepeatedBacklogSuggestedCategories,
-                    onApplySuggestedCategory = viewModel::applyBulkCategory,
-                    onApplyCategory = { choosingBulkCategory = true },
-                    onDeleteSelected = { confirmingBulkDelete = true },
-                    onClear = viewModel::clearSelection,
-                )
-            }
-
-            if (items.isEmpty()) {
-                AtharCard {
-                    AtharText(
-                        text = stringResource(R.string.history_empty),
-                        style = theme.typography.body,
-                        color = theme.colors.muted,
-                    )
-                }
-            } else {
-                // WM085: weight(1f) so the list bounds end at the nav bar —
-                // without it the LazyColumn extends past the screen and the
-                // tail rows can never scroll into view.
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
-                ) {
-                    items(items, key = { it.id }) { tx ->
-                        TxRow(
-                            tx = tx,
-                            categoryLabel = transactionCategoryLabel(tx, categoryLabels),
-                            repeatedBacklogCount = repeatedBacklogCounts[tx.id] ?: 0,
-                            selected = tx.id in bulkCategory.selectedIds,
-                            selectionMode = bulkCategory.selectionMode,
-                            onClick = {
-                                if (bulkCategory.selectionMode) {
-                                    viewModel.toggleSelected(tx.id)
-                                } else {
-                                    editing = tx
-                                }
-                            },
-                            onLongClick = {
-                                if (!bulkCategory.selectionMode) {
-                                    deletingSingle = tx
-                                }
-                            },
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
+            ) {
+                if (bulkCategory.selectionMode) {
+                    item {
+                        BulkSelectionCard(
+                            state = bulkCategory,
+                            onSelectTopRepeatedGroup = viewModel::selectTopRepeatedBacklogGroup,
+                            onSelectVisible = viewModel::selectVisibleRows,
+                            onSelectMatchingMerchant = viewModel::selectMatchingSelectedMerchants,
+                            onApplyTopRepeatedSuggestion = viewModel::applyTopRepeatedBacklogSuggestedCategory,
+                            onApplySafeRepeatedSuggestions = viewModel::applySafeRepeatedBacklogSuggestedCategories,
+                            onApplySuggestedCategory = viewModel::applyBulkCategory,
+                            onApplyCategory = { choosingBulkCategory = true },
+                            onDeleteSelected = { confirmingBulkDelete = true },
+                            onClear = viewModel::clearSelection,
                         )
                     }
+                }
+                if (items.isEmpty()) {
+                    item {
+                        AtharCard {
+                            AtharText(
+                                text = stringResource(R.string.history_empty),
+                                style = theme.typography.body,
+                                color = theme.colors.muted,
+                            )
+                        }
+                    }
+                }
+                itemsIndexed(items, key = { _, tx -> tx.id }) { index, tx ->
+                    if (items.getOrNull(index - 1)?.date != tx.date) LedgerDay(tx.date)
+                    TxRow(
+                        tx = tx,
+                        categoryLabel = transactionCategoryLabel(tx, categoryLabels),
+                        repeatedBacklogCount = repeatedBacklogCounts[tx.id] ?: 0,
+                        selected = tx.id in bulkCategory.selectedIds,
+                        selectionMode = bulkCategory.selectionMode,
+                        onClick = {
+                            if (bulkCategory.selectionMode) {
+                                viewModel.toggleSelected(tx.id)
+                            } else {
+                                editing = tx
+                            }
+                        },
+                        onLongClick = {
+                            if (!bulkCategory.selectionMode) {
+                                deletingSingle = tx
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -306,14 +329,13 @@ fun HistoryScreen(
             status = status,
             type = type,
             source = source,
+            period = period,
+            count = items.size,
+            onSetPeriod = viewModel::setPeriod,
             onSetStatus = viewModel::setStatus,
             onSetType = viewModel::setType,
             onSetSource = viewModel::setSource,
-            onReset = {
-                viewModel.setStatus(HistoryStatusFilter.ALL)
-                viewModel.setType(HistoryTypeFilter.ALL)
-                viewModel.setSource(HistorySourceFilter.ALL)
-            },
+            onReset = viewModel::resetAdvanced,
             onDismiss = { showingAdvancedFilters = false },
         )
     }
@@ -426,6 +448,8 @@ private fun TxRow(
     ) {
         if (selectionMode) {
             Checkbox(checked = selected, onCheckedChange = { onClick() })
+        } else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 380) {
+            LedgerMark(tx)
         }
         Column(modifier = Modifier.weight(1f)) {
             AtharText(text = title, style = theme.typography.headline)
@@ -440,7 +464,10 @@ private fun TxRow(
                 color = theme.colors.muted,
             )
         }
-        AtharNumber(money = tx.amount)
+        androidx.compose.foundation.layout.Box(Modifier.weight(0.85f), contentAlignment = Alignment.CenterEnd) {
+            TodayMoneyText(tx.amount, color = if (tx.type == TxType.INCOME && tx.status == TxStatus.CONFIRMED)
+                theme.colors.olive else theme.colors.ink)
+        }
     }
 }
 
@@ -452,7 +479,6 @@ private fun historyRowSubtitle(
     repeatedBacklogCount: Int,
 ): String {
     val base = listOf(
-        tx.date.toString(),
         typeLabel,
         statusLabel(tx.status),
         sourceLabel(tx.source),
@@ -758,6 +784,9 @@ private fun BulkCategorySheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdvancedFilterSheet(
+    period: HistoryPeriod,
+    count: Int,
+    onSetPeriod: (HistoryPeriod) -> Unit,
     status: HistoryStatusFilter,
     type: HistoryTypeFilter,
     source: HistorySourceFilter,
@@ -778,6 +807,8 @@ private fun AdvancedFilterSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.9f)
+                .navigationBarsPadding()
                 .padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
@@ -786,39 +817,58 @@ private fun AdvancedFilterSheet(
                 style = theme.typography.headline,
                 color = theme.colors.ink,
             )
-            FilterChipRow(
-                labels = listOf(
-                    HistoryStatusFilter.ALL to stringResource(R.string.history_filter_all),
-                    HistoryStatusFilter.CONFIRMED to stringResource(R.string.history_filter_confirmed),
-                    HistoryStatusFilter.PENDING to stringResource(R.string.history_filter_pending),
-                    HistoryStatusFilter.DISMISSED to stringResource(R.string.history_filter_dismissed),
-                ),
-                selected = status,
-                onSelect = onSetStatus,
-            )
-            FilterChipRow(
-                labels = listOf(
-                    HistoryTypeFilter.ALL to stringResource(R.string.history_type_all),
-                    HistoryTypeFilter.EXPENSE to stringResource(R.string.history_type_expense),
-                    HistoryTypeFilter.INCOME to stringResource(R.string.history_type_income),
-                    HistoryTypeFilter.TRANSFER to stringResource(R.string.history_type_transfer),
-                ),
-                selected = type,
-                onSelect = onSetType,
-            )
-            FilterChipRow(
-                labels = listOf(
-                    HistorySourceFilter.ALL to stringResource(R.string.history_source_all),
-                    HistorySourceFilter.SMS to stringResource(R.string.history_source_sms),
-                    HistorySourceFilter.NOTIFICATION to stringResource(R.string.history_source_notification),
-                    HistorySourceFilter.MANUAL to stringResource(R.string.history_source_manual),
-                    HistorySourceFilter.IMPORT to stringResource(R.string.history_source_import),
-                    HistorySourceFilter.RECURRING to stringResource(R.string.history_source_recurring),
-                    HistorySourceFilter.SHARE to stringResource(R.string.history_source_share),
-                ),
-                selected = source,
-                onSelect = onSetSource,
-            )
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
+            ) {
+                AtharText(stringResource(R.string.history_period), style = theme.typography.body)
+                FilterChipRow(
+                    labels = listOf(
+                        HistoryPeriod.ALL to stringResource(R.string.history_filter_all),
+                        HistoryPeriod.TODAY to stringResource(R.string.history_day),
+                        HistoryPeriod.WEEK to stringResource(R.string.history_week),
+                        HistoryPeriod.MONTH to stringResource(R.string.history_month),
+                    ),
+                    selected = period,
+                    onSelect = onSetPeriod,
+                )
+                AtharText(stringResource(R.string.history_status_title), style = theme.typography.body)
+                FilterChipRow(
+                    labels = listOf(
+                        HistoryStatusFilter.ALL to stringResource(R.string.history_filter_all),
+                        HistoryStatusFilter.CONFIRMED to stringResource(R.string.history_filter_confirmed),
+                        HistoryStatusFilter.PENDING to stringResource(R.string.history_filter_pending),
+                        HistoryStatusFilter.DISMISSED to stringResource(R.string.history_filter_dismissed),
+                    ),
+                    selected = status,
+                    onSelect = onSetStatus,
+                )
+                AtharText(stringResource(R.string.history_type_title), style = theme.typography.body)
+                FilterChipRow(
+                    labels = listOf(
+                        HistoryTypeFilter.ALL to stringResource(R.string.history_type_all),
+                        HistoryTypeFilter.EXPENSE to stringResource(R.string.history_type_expense),
+                        HistoryTypeFilter.INCOME to stringResource(R.string.history_type_income),
+                        HistoryTypeFilter.TRANSFER to stringResource(R.string.history_type_transfer),
+                    ),
+                    selected = type,
+                    onSelect = onSetType,
+                )
+                AtharText(stringResource(R.string.history_source_title), style = theme.typography.body)
+                FilterChipRow(
+                    labels = listOf(
+                        HistorySourceFilter.ALL to stringResource(R.string.history_source_all),
+                        HistorySourceFilter.SMS to stringResource(R.string.history_source_sms),
+                        HistorySourceFilter.NOTIFICATION to stringResource(R.string.history_source_notification),
+                        HistorySourceFilter.MANUAL to stringResource(R.string.history_source_manual),
+                        HistorySourceFilter.IMPORT to stringResource(R.string.history_source_import),
+                        HistorySourceFilter.RECURRING to stringResource(R.string.history_source_recurring),
+                        HistorySourceFilter.SHARE to stringResource(R.string.history_source_share),
+                    ),
+                    selected = source,
+                    onSelect = onSetSource,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
@@ -829,7 +879,7 @@ private fun AdvancedFilterSheet(
                     modifier = Modifier.weight(1f),
                 )
                 HistoryActionChip(
-                    text = stringResource(R.string.history_filter_advanced_done),
+                    text = stringResource(R.string.history_results, count.toString()),
                     onClick = onDismiss,
                     selected = true,
                     modifier = Modifier.weight(1f),
@@ -850,37 +900,36 @@ private fun DeleteToast(count: Int, onDismiss: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> FilterChipRow(
     labels: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
+    wrap: Boolean = true,
 ) {
     val theme = AtharTheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(theme.spacing.xs),
-    ) {
+    val choices: @Composable () -> Unit = {
         labels.forEach { (key, label) ->
-            val isSel = key == selected
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
-                    .clip(RoundedCornerShape(theme.spacing.s))
-                    .background(if (isSel) theme.colors.ember else theme.colors.surface)
-                    .clickable { onSelect(key) }
-                    .padding(horizontal = theme.spacing.s, vertical = theme.spacing.xs),
-                contentAlignment = Alignment.Center,
-            ) {
-                AtharText(
-                    text = label,
-                    style = theme.typography.caption,
-                    color = if (isSel) theme.colors.parchment else theme.colors.ink,
-                )
-            }
+            HistoryActionChip(
+                text = label,
+                selected = key == selected,
+                modifier = Modifier.semantics { this.selected = key == selected },
+                onClick = { onSelect(key) },
+            )
         }
+    }
+    if (wrap) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(theme.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
+        ) { choices() }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(theme.spacing.xs),
+        ) { choices() }
     }
 }
 
@@ -894,11 +943,12 @@ private fun HistoryActionChip(
     destructive: Boolean = false,
 ) {
     val theme = AtharTheme
-    val background = when {
+    val target = when {
         !enabled -> theme.colors.divider
-        selected -> theme.colors.ember
+        selected -> theme.colors.ink
         else -> theme.colors.surface
     }
+    val background by animateColorAsState(target, tween(160), label = "filter choice")
     val textColor = when {
         !enabled -> theme.colors.muted
         selected -> theme.colors.parchment

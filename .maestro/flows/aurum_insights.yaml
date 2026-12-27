@@ -1,0 +1,18 @@
+# WM087: run after manual onboarding on the Arabic personal debug build.
+appId: com.athar.personal.debug
+---
+- launchApp:
+    clearState: false
+- tapOn: "السجل"
+- tapOn: "تصفية"
+- assertVisible: "تصفية متقدمة"
+- back
+- back
+- tapOn: "النمط"
+- assertVisible: "الإنفاق التراكمي"
+- tapOn: "الخطة"
+- assertVisible: "الميزانية"
+- tapOn: "الأهداف"
+- assertVisible: "أهدافي"
+- tapOn: "اليوم"
+- assertVisible: "إنفاق آخر 7 أيام"

@@ -1,0 +1,22 @@
+<resources>
+    <string name="lens_month">شهري</string>
+    <string name="lens_day">يومي</string>
+    <string name="lens_shop">التجار</string>
+    <string name="lens_day_title">الإنفاق اليومي</string>
+    <string name="lens_hint">اختر يومًا ذهبيًا لعرض حركاته. تزداد شدّة اللون مع الإنفاق.</string>
+    <string name="lens_empty">لا مصروفات في هذه الفترة</string>
+    <string name="lens_shop_title">التجار حسب الإنفاق</string>
+    <string name="lens_search">بحث باسم التاجر</string>
+    <string name="lens_unknown">تاجر غير معروف</string>
+    <string name="lens_count">عدد الحركات: %1$s</string>
+    <string name="lens_more">عرض المزيد</string>
+    <string name="lens_none">لا يوجد تاجر مطابق</string>
+    <string name="lens_week">أحد إثن ثلا أرب خمي جمع سبت</string>
+    <string name="lens_peak">اليوم الأعلى إنفاقًا</string>
+    <string name="lens_amount">الأعلى إنفاقًا</string>
+    <string name="lens_frequency">الأكثر تكرارًا</string>
+    <string name="lens_categories">الفئات</string>
+    <string name="lens_share">نسبة</string>
+    <string name="lens_all">كل الفئات</string>
+    <string name="lens_top">الأبرز</string>
+</resources>

@@ -217,3 +217,6 @@ sealed interface BillsEvent {
      */
     data object SubmitManualRule : BillsEvent
 }
+
+internal fun List<BillItem>.billsForDate(day: LocalDate?): List<BillItem> =
+    if (day == null) this else filter { it.dueDate == day }.ifEmpty { this }

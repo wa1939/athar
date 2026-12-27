@@ -22,6 +22,7 @@ import com.athar.core.domain.repo.DeclaredPositionRepository
 import com.athar.core.domain.repo.AccountRepository
 import com.athar.core.domain.repo.CategoryRepository
 import com.athar.core.domain.repo.CategoryRuleRepository
+import com.athar.core.domain.repo.SmsAuditRepository
 import com.athar.core.domain.repo.TransactionRepository
 import com.athar.core.domain.repo.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,7 +40,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import java.math.BigDecimal
 import java.time.YearMonth
@@ -54,26 +59,41 @@ class TodayViewModel @Inject constructor(
     private val accounts: AccountRepository,
     private val clock: Clock,
     private val declaredPositions: DeclaredPositionRepository,
+    audit: SmsAuditRepository? = null,
 ) : ViewModel() {
 
-    private val month = MutableStateFlow(currentMonth())
+    internal val reviewAudit: StateFlow<ReviewAudit?> = audit?.reviewAudit()
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+        ?: MutableStateFlow(ReviewAudit())
+    private val reportingDate = MutableStateFlow(clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date)
+
+    // Wake at local midnight, checking sooner for time zone and wall clock changes.
+    internal fun refreshReportingDate(): Long {
+        val zone = TimeZone.currentSystemDefault()
+        val now = clock.now()
+        val date = now.toLocalDateTime(zone).date
+        reportingDate.value = date
+        val midnight = (date + DatePeriod(days = 1)).atStartOfDayIn(zone)
+        return (midnight - now).inWholeMilliseconds.coerceIn(1L, 60_000L)
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<TodayState> =
-        month
-            .flatMapLatest { m ->
+        reportingDate
+            .flatMapLatest { today ->
+                val m = today.reportingMonth()
                 val period = Period.Month(m)
-                val goalsPeriod = last3MonthsPeriod()
+                val goalsPeriod = Period.Last(months = LOOKBACK_MONTHS, endingAt = today)
                 prefs.displayCurrency().flatMapLatest { currency ->
                     combine(
                         combine(
                             transactions.observeByPeriod(period, status = TxStatus.CONFIRMED),
-                            transactions.observePending(),
+                            transactions.observePending().combine(reviewAudit) { rows, audit -> rows to audit },
                             transactions.observeByPeriod(period, status = TxStatus.DISMISSED),
                             transactions.observeAll(),
                             accounts.observeNetWorth(currency),
                         ) { confirmed, pending, dismissed, allTransactions, netWorth ->
-                            TodayInputs(confirmed, pending, dismissed, allTransactions, netWorth)
+                            TodayInputs(confirmed, pending.first, dismissed, allTransactions, netWorth, pending.second)
                         },
                         categories.observeAll(kind = null, includeArchived = true),
                         transactions.observeByPeriod(goalsPeriod, status = TxStatus.CONFIRMED),
@@ -82,6 +102,8 @@ class TodayViewModel @Inject constructor(
                     ) { inputs, allCategories, goalTransactions, savingsTarget, emergencyMonths ->
                         deriveState(
                             month = m,
+                            today = today,
+                            audit = inputs.audit,
                             confirmed = inputs.confirmed,
                             pending = inputs.pending,
                             dismissed = inputs.dismissed,
@@ -111,7 +133,7 @@ class TodayViewModel @Inject constructor(
                     )
                 })
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.empty(currentMonth()))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, 0), TodayState.empty(reportingDate.value.reportingMonth()))
 
     fun onEvent(event: TodayEvent) {
         when (event) {
@@ -196,6 +218,10 @@ class TodayViewModel @Inject constructor(
         if (tx.status != TxStatus.PENDING || !tx.categoryId.isNullOrBlank()) return false
         val category = categories.get(suggestion.categoryId)?.takeUnless { it.archived } ?: return false
         if (tx.categoryKind() != category.kind) return false
+        val latest = state.value
+        // The latest suggestion map already excludes duplicate groups. Recheck audit and row after suspension.
+        if (reviewAudit.value?.isClean(tx) != true || latest.pendingCategorySuggestions[id] != suggestion ||
+            latest.pending.none { it == tx }) return false
         transactions.upsert(
             tx.copy(
                 categoryId = category.id,
@@ -231,6 +257,8 @@ class TodayViewModel @Inject constructor(
 
     private fun deriveState(
         month: YearMonth,
+        today: LocalDate,
+        audit: ReviewAudit?,
         confirmed: List<Transaction>,
         pending: List<Transaction>,
         dismissed: List<Transaction>,
@@ -241,7 +269,6 @@ class TodayViewModel @Inject constructor(
         categoryLabels: ImmutableMap<String, CategoryLabel>,
         goalNudge: TodayGoalNudge?,
     ): TodayState {
-        val today = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         // A calendar-month query can include future observations; actual activity is as of today.
         val confirmedAsOfToday = confirmed.filter { it.date <= today }
         // Operating = confirmed, non-reconciliation rows via the shared domain
@@ -258,11 +285,13 @@ class TodayViewModel @Inject constructor(
             pending = pending,
             allTransactions = allTransactions,
             activeCategories = categories.filterNot { it.archived },
+            audit = audit,
         )
         val repeatedBacklogNudge = buildTodayRepeatedBacklogNudge(allTransactions)
         return TodayState(
             month = month,
             netFlow = incomeSum - expenseSum,
+            pulse = cashPulse(allTransactions, today, currency),
             totalExpense = expenseSum,
             totalIncome = incomeSum,
             todayNet = todayNet,
@@ -317,15 +346,7 @@ class TodayViewModel @Inject constructor(
             currency,
         ).let { if (it.amount.signum() < 0) Money.zero(currency) else it }
 
-    private fun last3MonthsPeriod(): Period {
-        val today = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        return Period.Last(months = LOOKBACK_MONTHS, endingAt = today)
-    }
-
-    private fun currentMonth(): YearMonth {
-        val now = clock.now().toLocalDateTime(TimeZone.currentSystemDefault())
-        return YearMonth.of(now.year, now.monthNumber)
-    }
+    private fun LocalDate.reportingMonth() = YearMonth.of(year, monthNumber)
 
     private fun BigDecimal.toProgressFloat(): Float =
         toFloat().coerceIn(0f, 1f)
@@ -336,6 +357,7 @@ class TodayViewModel @Inject constructor(
         val dismissed: List<Transaction>,
         val allTransactions: List<Transaction>,
         val netWorth: NetWorth,
+        val audit: ReviewAudit?,
     )
 
     companion object {
@@ -392,7 +414,10 @@ internal fun buildPendingCategorySuggestions(
     pending: List<Transaction>,
     allTransactions: List<Transaction>,
     activeCategories: List<Category>,
+    audit: ReviewAudit? = ReviewAudit(),
 ): ImmutableMap<String, PendingCategorySuggestion> {
+    if (audit == null) return kotlinx.collections.immutable.persistentMapOf()
+    val duplicates = possibleDuplicates(pending)
     val activeCategoryIdsByKind = activeCategories
         .filterNot { it.archived }
         .groupBy { it.kind }
@@ -416,6 +441,7 @@ internal fun buildPendingCategorySuggestions(
         .mapValues { (_, rows) -> rows.toMap() }
 
     return pending.mapNotNull { tx ->
+        if (!audit.allows(tx, duplicates)) return@mapNotNull null
         if (tx.status != TxStatus.PENDING || !tx.categoryId.isNullOrBlank()) return@mapNotNull null
         val kind = tx.categoryKind() ?: return@mapNotNull null
         val merchantKey = tx.specificMerchantSuggestionKey() ?: return@mapNotNull null

@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.designsystem.component.AtharAmountField
-import com.athar.core.designsystem.component.AtharCategoryPicker
-import com.athar.core.designsystem.component.AtharPickerItem
 import com.athar.core.designsystem.component.AtharSegment
 import com.athar.core.designsystem.component.AtharSegmentedControl
 import com.athar.core.designsystem.component.AtharText
@@ -59,6 +57,9 @@ import com.athar.core.domain.model.Transaction
 import com.athar.core.domain.model.TxType
 import com.athar.core.domain.model.specificMerchantKey
 import com.athar.core.domain.repo.CategoryRepository
+import com.athar.core.domain.repo.TransactionRepository
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.rememberCoroutineScope
 import com.athar.core.domain.repo.ReceiptAttachmentRepository
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -94,6 +95,7 @@ data class EditTransactionState(
     val receiptPreview: ReceiptAttachment?,
     val isReceiptWorking: Boolean,
     val receiptStatus: EditReceiptStatus?,
+    val suggestions: ImmutableList<ManualEntrySuggestion> = persistentListOf(),
 ) {
     val categoriesForType: ImmutableList<Category>
         get() = when (type) {
@@ -126,6 +128,7 @@ enum class EditReceiptStatus {
 class EditTransactionViewModel @Inject constructor(
     private val categories: CategoryRepository,
     private val receipts: ReceiptAttachmentRepository,
+    private val transactions: TransactionRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<EditTransactionState?>(null)
@@ -158,6 +161,15 @@ class EditTransactionViewModel @Inject constructor(
             receiptStatus = null,
         )
         loadJob = viewModelScope.launch {
+            launch suggestions@{
+                val rows = transactions.observeAll().first()
+                if (rows.isEmpty()) return@suggestions
+                val suggestions = withContext(Dispatchers.Default) {
+                    ManualEntrySuggestionBuilder.build(rows.filterNot { it.id == tx.id }, tx.amount.currency)
+                        .toImmutableList()
+                }
+                _state.update { it?.copy(suggestions = suggestions) }
+            }
             refreshReceiptMetas(tx.id, clearStatus = true)
             categories.observeAll().collect { all ->
                 val expense = all.filter { it.kind == CategoryKind.EXPENSE }.toImmutableList()
@@ -167,11 +179,11 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
-    fun setAmount(v: String) = _state.update { it?.copy(amount = v) }
+    fun setAmount(v: String) = _state.update { it?.copy(amount = normalizeAmount(v)) }
     fun setMerchant(v: String) = _state.update { it?.copy(merchant = v) }
     fun setNotes(v: String) = _state.update { it?.copy(notes = v) }
-    fun setType(t: TxType) = _state.update { it?.copy(type = t, selectedCategoryId = null) }
-    fun selectCategory(id: String) = _state.update { it?.copy(selectedCategoryId = id) }
+    fun setType(t: TxType) = _state.update { if (it?.type == t) it else it?.copy(type = t, selectedCategoryId = null) }
+    fun selectCategory(id: String?) = _state.update { it?.copy(selectedCategoryId = id) }
 
     fun openReceiptViewer(receiptId: String) {
         val txId = _state.value?.original?.id ?: return
@@ -324,7 +336,11 @@ fun EditTransactionSheet(
 
     LaunchedEffect(transaction.id) { viewModel.load(transaction) }
 
-    val s = viewModel.state.collectAsStateWithLifecycle().value ?: return
+    val s = viewModel.state.collectAsStateWithLifecycle().value?.takeIf { it.original.id == transaction.id } ?: return
+    var confirmingDelete by remember(transaction.id) { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val invalidAmount = s.amount.toBigDecimalOrNull()?.signum() != 1
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -349,76 +365,78 @@ fun EditTransactionSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(theme.spacing.m),
                 verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
             ) {
-            AtharText(text = stringResource(R.string.edit_tx_title), style = theme.typography.headline)
+                EditorHeading(stringResource(R.string.edit_tx_title), s.original.date,
+                    pending = s.original.status == com.athar.core.domain.model.TxStatus.PENDING)
 
-            AtharSegmentedControl(
-                segments = listOf(
-                    AtharSegment(TxType.EXPENSE, stringResource(R.string.add_tx_segment_expense)),
-                    AtharSegment(TxType.INCOME, stringResource(R.string.add_tx_segment_income)),
-                    AtharSegment(TxType.TRANSFER, stringResource(R.string.edit_tx_segment_transfer)),
-                ),
-                selected = s.type,
-                onSelect = { viewModel.setType(it) },
-            )
-
-            AtharAmountField(
-                value = s.amount,
-                onValueChange = { viewModel.setAmount(it) },
-                label = stringResource(R.string.editor035_amount_currency, s.original.amount.currency),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            AtharTextField(
-                value = s.merchant,
-                onValueChange = { viewModel.setMerchant(it) },
-                label = stringResource(R.string.add_tx_label_merchant),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (s.type == TxType.TRANSFER) {
-                AtharText(
-                    text = stringResource(R.string.edit_tx_transfer_hint),
-                    style = theme.typography.body,
-                    color = theme.colors.muted,
+                AtharSegmentedControl(
+                    segments = listOf(
+                        AtharSegment(TxType.EXPENSE, stringResource(R.string.add_tx_segment_expense)),
+                        AtharSegment(TxType.INCOME, stringResource(R.string.add_tx_segment_income)),
+                        AtharSegment(TxType.TRANSFER, stringResource(R.string.edit_tx_segment_transfer)),
+                    ),
+                    selected = s.type,
+                    onSelect = { viewModel.setType(it) },
                 )
-            } else {
-                AtharText(text = stringResource(R.string.add_tx_label_category), style = theme.typography.caption, color = theme.colors.muted)
-                AtharCategoryPicker(
-                    items = s.categoriesForType.map {
-                        AtharPickerItem(key = it.id, labelEn = it.name, labelAr = it.nameAr)
+
+                AtharAmountField(
+                    value = s.amount,
+                    onValueChange = { viewModel.setAmount(it) },
+                    label = stringResource(R.string.editor035_amount_currency, s.original.amount.currency),
+                    isError = invalidAmount,
+                    supportingText = if (invalidAmount) stringResource(R.string.add_tx_error_amount_invalid) else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                AmountShortcuts(s.amount, s.original.amount.amount.toPlainString(), viewModel::setAmount)
+
+                AtharTextField(
+                    value = s.merchant,
+                    onValueChange = { viewModel.setMerchant(it) },
+                    label = stringResource(R.string.add_tx_label_merchant),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (s.type == TxType.TRANSFER) {
+                    AtharText(
+                        text = stringResource(R.string.edit_tx_transfer_hint),
+                        style = theme.typography.body,
+                        color = theme.colors.muted,
+                    )
+                } else {
+                    EditorCategories(
+                        categories = s.categoriesForType,
+                        selectedId = s.selectedCategoryId,
+                        merchant = s.merchant,
+                        type = s.type,
+                        suggestions = s.suggestions,
+                        onSelect = viewModel::selectCategory,
+                    )
+                }
+
+                AtharTextField(
+                    value = s.notes,
+                    onValueChange = { viewModel.setNotes(it) },
+                    label = stringResource(R.string.add_tx_label_notes),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
+                )
+
+                EditReceiptRow(
+                    metas = s.receiptMetas,
+                    isWorking = s.isReceiptWorking,
+                    status = s.receiptStatus,
+                    onView = viewModel::openReceiptViewer,
+                    onExport = { meta ->
+                        pendingReceiptExport = meta
+                        receiptExportLauncher.launch(receiptExportFileName(meta))
                     },
-                    selectedKey = s.selectedCategoryId,
-                    onSelect = { viewModel.selectCategory(it) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 180.dp, max = 280.dp),
+                    onDelete = viewModel::deleteReceipt,
+                    onClearStatus = viewModel::clearReceiptStatus,
                 )
-            }
-
-            AtharTextField(
-                value = s.notes,
-                onValueChange = { viewModel.setNotes(it) },
-                label = stringResource(R.string.add_tx_label_notes),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = false,
-            )
-
-            EditReceiptRow(
-                metas = s.receiptMetas,
-                isWorking = s.isReceiptWorking,
-                status = s.receiptStatus,
-                onView = viewModel::openReceiptViewer,
-                onExport = { meta ->
-                    pendingReceiptExport = meta
-                    receiptExportLauncher.launch(receiptExportFileName(meta))
-                },
-                onDelete = viewModel::deleteReceipt,
-                onClearStatus = viewModel::clearReceiptStatus,
-            )
             }
 
             // WM085: pinned action footer — outside the scroll, always visible.
@@ -430,17 +448,19 @@ fun EditTransactionSheet(
             ) {
                 SheetButton(
                     text = stringResource(R.string.edit_tx_delete),
-                    background = theme.colors.crimson,
-                    textColor = theme.colors.parchment,
-                    onClick = { onDelete(s.original.id) },
+                    background = theme.colors.surface,
+                    textColor = theme.colors.crimson,
+                    onClick = { confirmingDelete = true },
                     modifier = Modifier.weight(1f),
                 )
                 SheetButton(
                     text = stringResource(R.string.edit_tx_save),
-                    background = theme.colors.ember,
+                    background = theme.colors.ink,
                     textColor = theme.colors.parchment,
                     onClick = {
-                        if (s.canPromptCategoryLearning) {
+                        if (invalidAmount) {
+                            scope.launch { scroll.animateScrollTo(0) }
+                        } else if (s.canPromptCategoryLearning) {
                             pendingLearn = s
                         } else {
                             commit(s, learnRule = false, onSave)
@@ -452,10 +472,29 @@ fun EditTransactionSheet(
         }
     }
 
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            containerColor = theme.colors.parchment,
+            title = { AtharText(stringResource(R.string.history_delete_single_title), style = theme.typography.headline) },
+            text = { AtharText(stringResource(R.string.history_delete_body)) },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) {
+                    AtharText(stringResource(R.string.history_delete_cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmingDelete = false; onDelete(s.original.id) }) {
+                    AtharText(stringResource(R.string.history_delete_confirm), color = theme.colors.crimson)
+                }
+            },
+        )
+    }
+
     pendingLearn?.let { stateForLearn ->
         val newCatLabel = stateForLearn.categoriesForType
             .firstOrNull { it.id == stateForLearn.selectedCategoryId }
-            ?.nameAr
+            ?.localizedName()
             .orEmpty()
         AlertDialog(
             onDismissRequest = { pendingLearn = null },
@@ -705,7 +744,7 @@ private fun SheetButton(
     Box(
         modifier = modifier
             .heightIn(min = MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.s))
+            .clip(RoundedCornerShape(50))
             .background(background)
             .clickable(onClick = onClick)
             .padding(theme.spacing.m),

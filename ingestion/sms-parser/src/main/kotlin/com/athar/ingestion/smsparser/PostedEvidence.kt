@@ -11,9 +11,16 @@ import kotlinx.datetime.toLocalDateTime
 /** Body evidence, not category or parser confidence. Contradictions always win. */
 object BankPostedLanguage {
     private val declined = pattern(
-        """\b(?:declined|rejected|unsuccessful|failed|not\s+(?:(?:be|been|successfully|yet)\s+)*(?:completed|successful|processed|paid))\b|مرفوض|فشل|لم\s+(?:يتم|تتم|تنجح|يكتمل)|غير\s+(?:ناجح|مكتمل|منفذ)""",
+        """\b(?:declined|rejected|denied|unsuccessful|failed|not\s+(?:(?:be|been|successfully|yet)\s+)*(?:completed|successful|processed|paid))\b|مرفوض|(?:رفض|تعذر)\s+(?:تنفيذ|العملية|عملية|الشراء|الدفع|السداد|التحويل)|فشل|لم\s+(?:يتم|تتم|تنجح|ينجح|تكتمل|يكتمل)|غير\s+(?:ناجح|مكتمل|منفذ)""",
     )
-    private val released = pattern("""\b(?:released|reversed|cancelled|canceled|refunded|refund)\b|استرداد|استرجاع|إرجاع|ارجاع|إلغاء|الغاء|عكس\s+العملية""")
+    private val released = pattern("""\b(?:released|reversed|reversal|reverse\s+transaction|cancelled|canceled|refunded|refund)\b|استرداد|استرجاع|إرجاع|ارجاع|إلغاء|الغاء|عكس\s+(?:ال)?عملية""")
+    // A released hold or a card cancellation is not itself a refund.
+    private val returnedMoney = pattern(
+        """\b(?:refund(?:ed)?|reversal|reverse\s+transaction|(?:purchase|transaction|payment)\s+(?:was\s+)?reversed)\b|""" +
+            """استرداد|استرجاع|[إا]رجاع|(?:عكس|[إا]لغاء)\s+(?:(?:ال)?عملية|(?:ال)?شراء)""",
+    )
+    internal fun isReturn(body: String): Boolean = returnedMoney.containsMatchIn(body)
+
     private val scheduled = pattern("""سيتم\s+(?:خصم|شراء|سداد|دفع|تحويل)|سيخصم|\b(?:scheduled|will\s+be\s+(?:deducted|charged|paid|debited|credited|transferred))\b""")
     private val authorized = pattern("""معلق|محجوز|حجز\s+مؤقت|تفويض|قيد\s+(?:التنفيذ|المعالجة)|\b(?:pending|hold|held|pre[- ]?auth\w*|authoriz\w*|reserved)\b|\*\s*PEND(?:ING)?\b""")
     private val instruction = pattern("""\b(?:to\s+purchase|confirm\s+(?:your\s+)?purchase|verification\s+code|one[- ]time\s+(?:password|code)|otp)\b|رمز\s+(?:التحقق|التأكيد)|لتأكيد\s+(?:الشراء|عملية)""")

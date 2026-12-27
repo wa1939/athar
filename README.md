@@ -50,11 +50,18 @@ Other tools force a trade-off:
 
 ## Features
 
+### Unreleased · Aurum insights
+
+- **Today:** tap any of the last seven days to inspect spending and edit a record. History and pending review have separate shortcuts; editing does not confirm a pending transaction.
+- **Trends:** compare spending curves at the same point in two periods, explore merchant profiles and drill into daily, monthly and category totals.
+- **Plan:** inspect category limits through an interactive ring. Daily estimates apply to current monthly limits, not your whole balance.
+- **Privacy and setup:** start manually, review ambiguous imports, hide widget values and choose compact or detailed widgets. [Behavior and acceptance criteria](docs/specs/WM087-aurum-insights.md).
+
 ### Unreleased · Aurum redesign (ذهب)
 
 - **Settings as grouped lists, not a card wall:** six groups of 60 dp rows — coloured icon tile · title · one-line value · ⓘ · switch or chevron — with search at the top, long explanations behind ⓘ, pickers in bottom sheets, and Messages / Import & export / Categorization as pushed pages. Spec: [`docs/specs/WM086-aurum-redesign.md`](docs/specs/WM086-aurum-redesign.md) · design: [`docs/design/aurum/DESIGN.md`](docs/design/aurum/DESIGN.md).
 - **Floating dock:** اليوم · النمط · **+** · الخطة | ⚙ — icons, a gold **+** that opens the add sheet from any tab, Settings on the gear. The top-right ⋯ pill and the footer FAB are gone.
-- **Today canopy:** an ember gradient behind the status bar carries the date (Gregorian + Hijri), the landmark figure in cream Thmanyah serif, today's net and an income/spend split bar; three quick tiles (Add · Review · Subscriptions) float over its edge.
+- **Today canopy:** an ember gradient behind the status bar carries the date (Gregorian + Hijri), the Thmanyah serif landmark, today's net and an income/spend split bar; three quick tiles (History · Review · Subscriptions) float over its edge.
 - **Subscriptions calendar:** Recurring rules now lead with a board — "left this month", "N of M paid", a ring-bound calendar with tilted monogram tiles (✓ when paid, a count badge when two land on one day) and "next up".
 - **Goal cards** get a tinted illustrated header with a progress ring (empty, never full, when coverage is withheld).
 - **Latin digits (0-9) in every language** — the Arabic-Indic captions of beta.26–27 are retired; dates, percentages, money and `%d` resource strings all render Latin (Arabic locales are pinned to the `latn` numbering system). **Currency code before the figure** everywhere: `ر.س 4,280` / `SAR 4,280`.
@@ -214,11 +221,11 @@ Other tools force a trade-off:
 |---|---|---|
 | Ember | `#B8893C` (`#E2B463` dark) | fills, icons, the dock **+**, the hero gradient — never small text on white |
 | Gold ink | `#8C6224` | the text that stands in for ember (chips, active dock label) |
-| Hero ink / hero sub | `#FFF8EC` / `#2B2115` | the landmark figure / captions and legend on the ember canopy |
+| Canopy foreground | `#211506` light / `#FFF8EC` dark | figure, captions and legend on the gold or bronze gradient |
 | Ink · parchment · muted | `#17130D` · `#F6F1E8` · `#7D7262` | text · background · values and captions |
 | Olive · danger | `#5C6B3A` · `#9B2C2C` | income and positive deltas · destructive actions only |
 | Icon tiles | gold · olive · terra · plum · teal · slate · rose | one tile colour per settings group; saturated fills for calendar monograms |
-| Type | Thmanyah **Serif Display** 64 sp once per screen; **Sans** display 32 · title 22 · headline 17 · body 15 · caption 13 · overline 11 | the landmark figure · everything else |
+| Type | Thmanyah **Serif Display** up to 52 sp once per screen; **Sans** display 32 · title 22 · headline 17 · body 15 · caption 13 · overline 11 | the landmark figure · everything else |
 | Spacing | 4 · 8 · 16 · 20 · 24 · 32 · 48 · 64 | 4-pt grid, 20 dp screen gutter, 60 dp rows, ≥ 48 dp targets |
 | Shapes | tile 14 · card 22 · group 26 · sheet 30 · pill | calendar monogram tiles sit at −5° like stickers |
 
@@ -226,7 +233,13 @@ Two rules cut across every screen: **Latin digits (0-9) in every language** (Ara
 
 ## Screenshots
 
-### Aurum redesign · unreleased
+### Aurum insights · manual onboarding
+
+| Arabic · light | English · dark |
+|---|---|
+| <img src="docs/screenshots/aurum-insights/welcome-ar.png" width="230" alt="Arabic welcome screen"> | <img src="docs/screenshots/aurum-insights/welcome-en-dark.png" width="230" alt="English welcome screen in dark mode"> |
+
+### Aurum redesign · earlier previews
 
 Captured from the debug APK on a Pixel 6 / API 35 emulator, Arabic (`ar-SA`), light and dark.
 

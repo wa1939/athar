@@ -1,44 +1,46 @@
 package com.athar.core.designsystem.component
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import com.athar.core.designsystem.R
-import com.athar.core.designsystem.display.currentUiLocale
-import java.math.BigDecimal
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.athar.core.common.money.Money
+import com.athar.core.designsystem.R
+import com.athar.core.designsystem.display.currentUiLocale
 import com.athar.core.designsystem.theme.AtharTheme
+import java.math.BigDecimal
 import java.time.YearMonth
+import kotlin.math.roundToInt
 
 /**
  * Monthly bars with optional horizontal overlays: a budget-target line (solid) and a
@@ -56,7 +58,7 @@ fun AtharMonthlyChartWithLines(
     targetLine: Money? = null,
     averageLine: Money? = null,
     maxHeight: Dp = 160.dp,
-    /** Optional month tap — the whole bar cell is the (≥48dp) touch target. */
+    /** Selection only: dragging must not open a sheet. */
     onBarClick: ((YearMonth) -> Unit)? = null,
     /** Optional externally-owned selection; without it selection is internal + saveable. */
     selectedMonth: YearMonth? = null,
@@ -71,6 +73,7 @@ fun AtharMonthlyChartWithLines(
     var internalSelected by rememberSaveable { mutableStateOf<Long?>(null) }
     val effectiveSelected: YearMonth? = selectedMonth
         ?: internalSelected?.let(AtharMonthlyChartGeometry::decodeEpochMonth)
+        ?: bars.last().month
 
     val mutedColor = theme.colors.muted
     val inkColor = theme.colors.ink
@@ -124,112 +127,92 @@ fun AtharMonthlyChartWithLines(
             )
         }
     }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = seriesDescription },
-    ) {
-        // Plot and month labels share one scroll container so they can never drift
-        // apart; RTL keeps the same cell order and the same reading chronology.
-        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Column {
-                Box(modifier = Modifier.height(maxHeight)) {
-                    Row(modifier = Modifier.height(maxHeight)) {
-                        bars.forEach { bar ->
-                            val geometry = AtharMonthlyChartGeometry.barGeometry(
-                                value = bar.amount.amount,
-                                range = range,
-                            )
-                            val monthText = AtharMonthlyChartGeometry.monthLabel(bar.month, locale)
-                            val amountText = AtharMonthlyChartGeometry.amountLabel(
-                                bar.amount.amount,
-                                bar.amount.currency,
-                                locale,
-                            )
-                            val pointDescription = stringResource(
-                                R.string.chart_point_a11y,
-                                monthText,
-                                amountText,
-                            )
-                            val cellModifier = Modifier
-                                .width(48.dp)
-                                .fillMaxHeight()
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = stringResource(
-                                        R.string.chart_bar_a11y,
-                                        monthText,
-                                        amountText,
-                                    ),
-                                ) {
-                                    internalSelected = AtharMonthlyChartGeometry
-                                        .encodeEpochMonth(bar.month)
-                                    onBarClick?.invoke(bar.month)
-                                }
-                                .semantics {
-                                    // Accessible name: localized month/date + exact money,
-                                    // plus the platform-localized selected state below.
-                                    contentDescription = pointDescription
-                                    this.selected = effectiveSelected == bar.month
-                                }
-                            Box(modifier = cellModifier) {
-                                if (geometry.isVisible) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .offset(y = maxHeight * geometry.topFraction)
-                                            .height(maxHeight * geometry.heightFraction)
-                                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                            .background(barColor),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    // Zero baseline + target/average lines span the whole scrolled content
-                    // and move with it; the Canvas takes no pointer input, so taps reach
-                    // the bars. Hairlines stay 1px — never 2px heavy rules.
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        val hairline = 1.dp.toPx()
-                        // Explicit zero baseline for the signed chart: zero renders as a
-                        // hairline axis, never as a fake bar.
-                        val zeroY = size.height * range.fractionOf(BigDecimal.ZERO)
-                        drawLine(
-                            color = dividerColor,
-                            start = Offset(0f, zeroY),
-                            end = Offset(size.width, zeroY),
-                            strokeWidth = hairline,
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val index = bars.indexOf(selectedBar).coerceAtLeast(0)
+    // Keep the gesture alive when the selected month recomposes its parent.
+    val select by rememberUpdatedState<(Int) -> Unit> { i ->
+        val month = bars[i].month
+        internalSelected = AtharMonthlyChartGeometry.encodeEpochMonth(month)
+        onBarClick?.invoke(month)
+    }
+    Column(modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .semantics {
+                    contentDescription = seriesDescription
+                    if (bars.size > 1) {
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            index.toFloat(), 0f..bars.lastIndex.toFloat(), bars.size - 2,
                         )
-                        targetLine?.let {
-                            val y = size.height * range.fractionOf(it.amount)
-                            drawLine(
-                                color = mutedColor,
-                                start = Offset(0f, y),
-                                end = Offset(size.width, y),
-                                strokeWidth = hairline,
-                            )
-                        }
-                        averageLine?.let {
-                            val y = size.height * range.fractionOf(it.amount)
-                            drawLine(
-                                color = inkColor,
-                                start = Offset(0f, y),
-                                end = Offset(size.width, y),
-                                strokeWidth = hairline,
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)),
-                            )
+                        setProgress { requested ->
+                            val next = requested.roundToInt().coerceIn(bars.indices)
+                            if (next != index) select(next)
+                            next != index
                         }
                     }
                 }
-                Row {
-                    bars.forEach { bar ->
-                        AtharText(
-                            text = bar.month.monthValue.toString().padStart(2, '0'),
-                            style = theme.typography.caption,
-                            color = theme.colors.muted,
-                            modifier = Modifier.width(48.dp),
-                        )
+                .pointerInput(bars.size, rtl) {
+                    detectTapGestures { point ->
+                        AtharMonthlyChartGeometry.slotAt(point.x, size.width, bars.size, rtl)?.let(select)
                     }
+                }
+                .pointerInput(bars.size, rtl) {
+                    fun scrub(x: Float) {
+                        AtharMonthlyChartGeometry.slotAt(x, size.width, bars.size, rtl)?.let(select)
+                    }
+                    detectHorizontalDragGestures(onDragStart = { scrub(it.x) }) { change, _ ->
+                        change.consume()
+                        scrub(change.position.x)
+                    }
+                },
+        ) {
+            Canvas(Modifier.fillMaxWidth().height(maxHeight)) {
+                val slot = size.width / bars.size
+                val inset = 6.dp.toPx()
+                val plot = (size.height - 2 * inset).coerceAtLeast(0f)
+                fun y(value: BigDecimal) = inset + plot * range.fractionOf(value)
+                fun rule(value: BigDecimal, color: Color, effect: PathEffect? = null) {
+                    drawLine(color, Offset(0f, y(value)), Offset(size.width, y(value)),
+                        strokeWidth = 1.dp.toPx(), pathEffect = effect)
+                }
+                val zero = y(BigDecimal.ZERO)
+                rule(BigDecimal.ZERO, dividerColor)
+                bars.forEachIndexed { i, bar ->
+                    val x = slot * ((if (rtl) bars.lastIndex - i else i) + 0.5f)
+                    val active = index == i
+                    if (active) {
+                        drawRoundRect(barColor.copy(alpha = 0.12f), Offset(x - slot * 0.48f, 0f),
+                            Size(slot * 0.96f, size.height), CornerRadius(slot * 0.4f))
+                    }
+                    val amount = bar.amount.amount
+                    val valueY = y(amount)
+                    val height = kotlin.math.abs(valueY - zero)
+                    val color = if (active) barColor else barColor.copy(alpha = 0.52f)
+                    val width = minOf(slot * 0.62f, 24.dp.toPx())
+                    when {
+                        amount.signum() == 0 -> Unit
+                        // Preserve a linear scale. Mark subpixel activity without inventing a bar.
+                        height < 2.dp.toPx() -> drawCircle(color, 2.dp.toPx(),
+                            Offset(x, zero - amount.signum() * 2.dp.toPx()))
+                        else -> drawRoundRect(color, Offset(x - width / 2, minOf(valueY, zero)),
+                            Size(width, height), CornerRadius(width * 0.32f))
+                    }
+                    if (active) drawCircle(inkColor, 3.dp.toPx(), Offset(x, valueY))
+                }
+                targetLine?.let { rule(it.amount, mutedColor) }
+                averageLine?.let {
+                    rule(it.amount, inkColor, PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+                }
+            }
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+                bars.forEachIndexed { i, bar ->
+                    AtharText(
+                        text = bar.month.monthValue.toString().padStart(2, '0'),
+                        modifier = Modifier.weight(1f),
+                        style = theme.typography.overline,
+                        textAlign = TextAlign.Center,
+                        color = if (i == index) theme.colors.ink else theme.colors.muted,
+                    )
                 }
             }
         }
@@ -257,5 +240,4 @@ fun AtharMonthlyChartWithLines(
         }
     }
 }
-
 

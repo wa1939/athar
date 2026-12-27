@@ -1,0 +1,20 @@
+<resources>
+    <string name="queue_duplicates">قد تتكرر</string>
+    <string name="queue_repeat_warning">نفس التاجر والحساب والمبلغ خلال 90 ثانية. تحقق قبل التأكيد.</string>
+    <string name="pulse_week">إنفاق آخر 7 أيام</string>
+    <string name="pulse_previous">الأيام السبعة السابقة</string>
+    <string name="pulse_none">لا مصروفات مؤكدة في هذا اليوم</string>
+    <string name="pulse_position">الأرصدة والأهداف</string>
+    <string name="pulse_view">عرض الحركات</string>
+    <string name="pulse_basis">المصروفات المؤكدة فقط، بعملة العرض.</string>
+    <string name="pulse_history">السجل</string>
+    <string name="pulse_all">كل الحركات</string>
+    <string name="pulse_unnamed">حركة بلا اسم</string>
+    <string name="pulse_loading">جارٍ تحميل الحركات</string>
+    <string name="pulse_change">تغير الإنفاق</string>
+    <string name="pulse_lower">أقل من الأسبوع السابق</string>
+    <string name="pulse_higher">أعلى من الأسبوع السابق</string>
+    <string name="pulse_same">مثل الأسبوع السابق</string>
+    <string name="pulse_pending_save">الحفظ يعدّل التفاصيل فقط. تبقى الحركة معلّقة حتى تؤكدها.</string>
+    <string name="pulse_subs_short">اشتراكات</string>
+</resources>

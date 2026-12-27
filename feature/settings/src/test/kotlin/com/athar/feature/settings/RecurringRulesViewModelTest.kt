@@ -52,6 +52,42 @@ class RecurringRulesViewModelTest {
     }
 
     @Test
+    fun `invalid recurrence does not write a rule`() = runTest(mainDispatcher) {
+        val rules = RecordingRecurringRuleRepository()
+        val vm = recurringRulesViewModel(rules = rules, suggestions = emptyList())
+        for ((amount, day) in listOf("0" to 1, "-10" to 1, "12" to 32)) {
+            vm.add("Rent", "Landlord", amount, "SAR", TxType.EXPENSE, null, null,
+                Cadence.MONTHLY, day, LocalDate(2026, 7, 1))
+        }
+        advanceUntilIdle()
+        assertThat(rules.upserts).isEmpty()
+    }
+
+    @Test
+    fun `new weekly and yearly rules appear on the subscription calendar`() = runTest(mainDispatcher) {
+        val rules = RecordingRecurringRuleRepository()
+        val vm = recurringRulesViewModel(rules = rules, suggestions = emptyList())
+        for (cadence in listOf(Cadence.WEEKLY, Cadence.YEARLY)) {
+            vm.add("Rent", "Landlord", "12.50", "SAR", TxType.EXPENSE, null, null,
+                cadence, null, LocalDate(2026, 7, 1))
+        }
+        advanceUntilIdle()
+        val month = java.time.YearMonth.of(2026, 7)
+        val scheduled = subscriptionOccurrences(rules.upserts, month, month.atDay(1))
+        assertThat(scheduled.filter { it.date == month.atDay(1) }.map { it.rule.cadence })
+            .containsExactly(Cadence.WEEKLY, Cadence.YEARLY)
+    }
+
+    @Test
+    fun `running with nothing due is distinct from never having run`() = runTest(mainDispatcher) {
+        val vm = recurringRulesViewModel(rules = RecordingRecurringRuleRepository(), suggestions = emptyList())
+        assertThat(vm.lastMaterializeCount.value).isNull()
+        vm.materializeNow()
+        advanceUntilIdle()
+        assertThat(vm.lastMaterializeCount.value).isEqualTo(0)
+    }
+
+    @Test
     fun `add rule uses selected account`() = runTest(mainDispatcher) {
         val rules = RecordingRecurringRuleRepository()
         val viewModel = recurringRulesViewModel(rules = rules, suggestions = emptyList())

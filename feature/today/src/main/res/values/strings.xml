@@ -220,4 +220,19 @@
         <item>جمادى الأولى</item><item>جمادى الآخرة</item><item>رجب</item><item>شعبان</item>
         <item>رمضان</item><item>شوال</item><item>ذو القعدة</item><item>ذو الحجة</item>
     </string-array>
+    <string name="queue_flagged">للتدقيق</string>
+    <string name="queue_search">التاجر أو المبلغ أو التاريخ</string>
+    <string name="queue_decline">قد تكون عملية مرفوضة</string>
+    <string name="queue_refund">قد يكون استردادًا. راجع نوع الحركة</string>
+    <string name="queue_notice">قد تكون رسالة تنبيه وليست حركة</string>
+    <string name="queue_dismiss">تجاهل</string>
+    <string name="queue_confirm">تأكيد</string>
+    <string name="queue_none">لا توجد نتائج</string>
+    <string name="queue_done">راجعت كل الحركات</string>
+    <string name="queue_question">تأكيد هذه الحركة؟</string>
+    <string name="queue_warning">ستُحتسب في تقاريرك. تحقّق من النوع والمبلغ قبل التأكيد.</string>
+    <string name="queue_back">رجوع</string>
+    <string name="queue_edit">تعديل</string>
+    <string name="queue_all">كل الحركات</string>
+    <string name="queue_count">%1$s من %2$s</string>
 </resources>

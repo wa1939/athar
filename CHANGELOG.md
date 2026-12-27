@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Aurum insights · WM087
+
+- Home now opens History instead of duplicating the dock Add button. Review opens the full queue. Pending edits preserve status.
+- New spending comparisons, merchant and category drilldowns, budget pace, account controls and widget privacy. Light canopies now use dark text; dark canopies keep cream text.
+- Manual onboarding, stronger restore confirmation, recurring calendar fixes, SMS safeguards and pending-only widget decisions. No automatic rewrite of existing records.
+
+
 ### أثر · إعادة التصميم «ذهب» — الموجة الأولى (Aurum wave 1)
 
 - **الإعدادات قوائم مجمّعة بدل جدار البطاقات:** ست مجموعات (التفضيلات · الرسائل · بياناتك · التصنيف · الإدارة · الدعم) بصفوف مضغوطة من 60dp — أيقونة ملونة، عنوان، قيمة من سطر واحد، ومفتاح أو سهم. بحث في الأعلى، الشرح الطويل خلف ⓘ، ومنتقي اللغة والعملة والنسخ الاحتياطي والحسابات الخاصة في أوراق سفلية.

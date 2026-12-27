@@ -57,6 +57,78 @@ class TrendsAggregatorTest {
     private val months: List<YearMonth> = (0..11).map { YearMonth.of(2026, 2).minusMonths(it.toLong()) }.reversed()
     private val noFilters = TrendsFilters()
 
+    @Test fun `pace scrub mirrors in RTL and clamps to actual days`() {
+        assertThat(paceDay(0.3f, 10, false)).isEqualTo(3)
+        assertThat(paceDay(0.3f, 10, true)).isEqualTo(7)
+        assertThat(paceDay(-1f, 10, false)).isEqualTo(1)
+        assertThat(paceDay(-1f, 10, true)).isEqualTo(10)
+        assertThat(paceDay(0f, 1, true)).isEqualTo(1)
+    }
+
+    @Test fun `merchant profiles rank vanished shops and exclude unmatched tail from change`() {
+        val data = aggregateTrends(
+            currentTxs = listOf(
+                tx("a", "1.13", LocalDate(2026, 3, 3), merchant = "Cafe"),
+                tx("b", "2.11", LocalDate(2026, 3, 3), merchant = "CAFE"),
+                tx("tail", "100", LocalDate(2026, 3, 30), merchant = "Cafe"),
+            ),
+            priorTxs = listOf(tx("p", "1.10", merchant = "Cafe"), tx("gone", "10", merchant = "Bakery")),
+            monthlyTxs = emptyList(), months = months, categories = cats, filters = noFilters,
+            reportingCurrency = Money.SAR, windows = computeTrendsWindows(TrendsQuery(), LocalDate(2026, 3, 30)),
+        )
+        val profiles = merchantProfiles(data, spendingPace(data)!!).sortedByDescending { it.change.amount.abs() }
+        assertThat(profiles.first().change.amount.toInt()).isEqualTo(-10)
+        val cafe = profiles.last()
+        assertThat(cafe.change.amount.toPlainString()).isEqualTo("2.14")
+        assertThat(cafe.current.size).isEqualTo(1)
+        assertThat(cafe.current.single().count).isEqualTo(2)
+        val proof = buildEvidence(TrendsEvidenceRequest.Pace(28, cafe.key), data, cats, Money.SAR)!!.comparison!!
+        assertThat(proof.currentRows.map { it.id }).containsExactly("a", "b")
+        assertThat(proof.priorRows.map { it.id }).containsExactly("p")
+        assertThat(proof.currentTotal - proof.priorTotal).isEqualTo(cafe.change)
+    }
+
+    @Test fun `pace aligns elapsed days carries balances and traces each prefix`() {
+        val data = aggregateTrends(
+            currentTxs = listOf(tx("a", "2.13"), tx("b", "0.11"), tx("late", "50", LocalDate(2026, 2, 13))),
+            priorTxs = listOf(tx("p", "3.11", LocalDate(2026, 1, 1)), tx("other", "12", LocalDate(2026, 1, 2), currency = "USD")),
+            monthlyTxs = emptyList(), months = months, categories = cats, filters = noFilters,
+            reportingCurrency = Money.SAR, windows = computeTrendsWindows(TrendsQuery(), LocalDate(2026, 2, 14)),
+        )
+        val pace = spendingPace(data)!!
+        assertThat(pace.days).isEqualTo(14)
+        assertThat(pace.current.at(9).isZero()).isTrue()
+        assertThat(pace.current.at(11).amount.toPlainString()).isEqualTo("2.24")
+        assertThat(pace.previous.at(11).amount.toPlainString()).isEqualTo("3.11")
+        assertThat(pace.current.at(14)).isEqualTo(data.comparisonExpense)
+        val proof = buildEvidence(TrendsEvidenceRequest.Pace(11), data, cats, Money.SAR)!!.comparison!!
+        assertThat(proof.currentRows.map { it.id }).containsExactly("a", "b")
+        assertThat(proof.priorRows.map { it.id }).containsExactly("p")
+        assertThat(proof.currentWindow.endExclusive).isEqualTo(LocalDate(2026, 2, 12))
+        assertThat(proof.priorTotal).isEqualTo(pace.previous.at(11))
+    }
+
+    @Test fun `spending lens reconciles to operating expenses and opens only the selected rows`() {
+        val data = aggregateTrends(
+            currentTxs = listOf(
+                tx("a", "3.17", merchant = "Cafe"),
+                tx("b", "2.13", merchant = "CAFE", date = LocalDate(2026, 2, 11)),
+                tx("c", "1", merchant = "Cafe Express"),
+                tx("d", "9", merchant = "Cafe", type = TxType.INCOME),
+                tx("e", "30", merchant = "Cafe", currency = "USD"),
+            ), priorTxs = emptyList(), monthlyTxs = emptyList(), months = months,
+            categories = cats, filters = noFilters, reportingCurrency = Money.SAR, windows = febWindows,
+        )
+        val lens = spendingLens(data.currentOperating.expenses, Money.SAR)
+        assertThat(lens.shops.first().count).isEqualTo(2)
+        assertThat(lens.shops.first().total.amount.toPlainString()).isEqualTo("5.30")
+        assertThat(lens.days.values.sumOf { it.amount }).isEqualTo(data.totalExpense.amount)
+        val rows = buildEvidence(TrendsEvidenceRequest.Shop(lens.shops.first().key), data, cats, Money.SAR)!!
+        assertThat(rows.transactions.map { it.id }).containsExactly("a", "b")
+        val day = buildEvidence(TrendsEvidenceRequest.Day(LocalDate(2026, 2, 10)), data, cats, Money.SAR)!!
+        assertThat(day.transactions.map { it.id }).containsExactly("a", "c")
+    }
+
     @Test
     fun `account filter applies to full aggregates`() {
         val aggregates = aggregateTrends(
@@ -358,6 +430,9 @@ class TrendsAggregatorTest {
             windows = febWindows,
             topN = 2,
         )
+        val expanded = spendingLens(aggregates.currentOperating.expenses, Money.SAR).categories
+        assertThat(expanded.keys).containsExactly("cat-3", "cat-2", "cat-1", "cat-4").inOrder()
+        assertThat(expanded.values.sumOf { it.amount }).isEqualTo(aggregates.totalExpense.amount)
         val otherEvidence = buildEvidence(
             request = TrendsEvidenceRequest.Bucket(OTHER_KEY),
             aggregates = aggregates,

@@ -216,4 +216,22 @@
         <item>Jumada al-Ula</item><item>Jumada al-Akhira</item><item>Rajab</item><item>Shaʿban</item>
         <item>Ramadan</item><item>Shawwal</item><item>Dhu al-Qiʿda</item><item>Dhu al-Hijja</item>
     </string-array>
+    <string name="queue_flagged">Check first</string>
+    <string name="queue_search">Merchant, amount or date</string>
+    <string name="queue_decline">Possibly declined</string>
+    <string name="queue_refund">Possible refund. Check the transaction type</string>
+    <string name="queue_notice">May be a notice, not a transaction</string>
+    <string name="queue_dismiss">Dismiss</string>
+    <string name="queue_confirm">Confirm</string>
+    <string name="queue_none">No matches</string>
+    <string name="queue_done">All caught up</string>
+    <string name="queue_question">Confirm this transaction?</string>
+    <string name="queue_warning">This will count in reports. Check the type and amount first.</string>
+    <string name="queue_back">Back</string>
+    <string name="queue_edit">Edit</string>
+    <string name="queue_all">All</string>
+    <string name="queue_count">%1$s of %2$s</string>
+    <string name="today_bulk_dismiss_all_confirm_title">Dismiss all pending transactions?</string>
+    <string name="today_bulk_dismiss_all_confirm_body">This removes all pending transactions from review. You can restore them later in Settings.</string>
+    <string name="today_bulk_dismiss_cancel">Cancel</string>
 </resources>

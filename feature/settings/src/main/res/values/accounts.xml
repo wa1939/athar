@@ -1,0 +1,28 @@
+<resources>
+    <string name="accounts_active">النشطة</string>
+    <string name="accounts_cards">البطاقات</string>
+    <string name="accounts_archived">المؤرشفة</string>
+    <string name="accounts_search">الاسم أو العملة أو آخر الأرقام</string>
+    <string name="accounts_clear">مسح البحث</string>
+    <string name="accounts_none">لا توجد حسابات مطابقة</string>
+    <string name="accounts_no_cards">لا توجد بطاقات ائتمانية نشطة</string>
+    <string name="accounts_no_archive">لا توجد حسابات مؤرشفة</string>
+    <string name="accounts_add_card">+ إضافة بطاقة ائتمانية</string>
+    <string name="accounts_net">صافي الثروة · الحسابات النشطة</string>
+    <string name="accounts_owed">المبلغ المستحق</string>
+    <string name="accounts_credit">رصيد دائن</string>
+    <string name="accounts_paid">لا يوجد مبلغ مستحق</string>
+    <string name="accounts_card_total">إجمالي المستحق على البطاقات النشطة</string>
+    <string name="accounts_positive">موجب</string>
+    <string name="accounts_negative">سالب</string>
+    <string name="accounts_currency">العملة</string>
+    <string name="accounts_fixed">لا يمكن تغيير عملة حساب موجود.</string>
+    <string name="accounts_invalid">أدخل مبلغًا مثل 125.50 دون إشارة.</string>
+    <string name="accounts_required">أدخل اسم الحساب.</string>
+    <string name="accounts_more">توجيه الرسائل والملاحظات</string>
+    <string name="accounts_delete">حذف %1$s؟</string>
+    <string name="accounts_warning">لا يمكن التراجع عن الحذف. يمكنك أرشفة الحساب بدلًا من حذفه للاحتفاظ بسجلّه.</string>
+    <string name="accounts_card_help">أدخل المبلغ المستحق عليك دون إشارة سالب. اختر رصيدًا دائنًا إذا كان لك مبلغ لدى البنك.</string>
+    <string name="accounts_card_target">رصيد البطاقة (%1$s)</string>
+    <string name="accounts_card_opening">رصيد البطاقة الافتتاحي (%1$s)</string>
+</resources>

@@ -118,12 +118,14 @@ sealed interface InvestmentImportStatus {
 sealed interface RescanStatus {
     data object Idle : RescanStatus
     data object Working : RescanStatus
+    data class Failed(val cleared: Int?) : RescanStatus
     data class Done(val clearedPending: Int) : RescanStatus
 }
 
 sealed interface RecoverStatus {
     data object Idle : RecoverStatus
     data object Working : RecoverStatus
+    data object Failed : RecoverStatus
     data class Done(val recovered: Int) : RecoverStatus
 }
 
@@ -261,7 +263,7 @@ class SettingsViewModel @Inject constructor(
 
     val pendingCount: StateFlow<Int> = transactions.observePending()
         .map { it.size }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, -1)
 
     val hijriEnabled: StateFlow<Boolean> = prefs.hijriEnabled()
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -370,8 +372,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     internal fun exportBackup(passphrase: String, openOutput: () -> java.io.OutputStream?) {
+        if (_status.value == BackupStatus.Working) return
+        _status.value = BackupStatus.Working
         viewModelScope.launch {
-            _status.value = BackupStatus.Working
             try {
                 BackupFileTransfer.export(backup, passphrase.toCharArray(), openOutput)
                 _status.value = BackupStatus.ExportSuccess
@@ -389,8 +392,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     internal fun importBackup(passphrase: String, openInput: () -> java.io.InputStream?) {
+        if (_status.value == BackupStatus.Working) return
+        _status.value = BackupStatus.Working
         viewModelScope.launch {
-            _status.value = BackupStatus.Working
             try {
                 BackupFileTransfer.import(backup, passphrase.toCharArray(), openInput)
                 _status.value = BackupStatus.ImportSuccess
@@ -406,13 +410,13 @@ class SettingsViewModel @Inject constructor(
     fun previewCsvImport(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             _csv.value = CsvStatus.Working
-            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            val bytes = documentIo { resolver.openInputStream(uri)?.use { it.readBytes() } }
             if (bytes == null) {
                 pendingCsvImportBytes = null
                 pendingCsvImportMapping = null
                 pendingCsvRowDecisions = emptyMap()
                 pendingCsvRowEdits = emptyMap()
-                _csv.value = CsvStatus.Failed("Couldn't open import file.")
+                _csv.value = CsvStatus.Failed(DOCUMENT_UNAVAILABLE)
                 return@launch
             }
             pendingCsvImportMapping = null
@@ -536,10 +540,10 @@ class SettingsViewModel @Inject constructor(
     fun previewBudgetTargetsImport(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             _budgetTargets.value = BudgetTargetStatus.Working
-            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            val bytes = documentIo { resolver.openInputStream(uri)?.use { it.readBytes() } }
             if (bytes == null) {
                 pendingBudgetTargetImportBytes = null
-                _budgetTargets.value = BudgetTargetStatus.Failed("Couldn't open workbook.")
+                _budgetTargets.value = BudgetTargetStatus.Failed(DOCUMENT_UNAVAILABLE)
                 return@launch
             }
             previewBudgetTargetsImportBytes(bytes)
@@ -592,10 +596,10 @@ class SettingsViewModel @Inject constructor(
     fun previewWishlistImport(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             _wishlistImport.value = WishlistImportStatus.Working
-            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            val bytes = documentIo { resolver.openInputStream(uri)?.use { it.readBytes() } }
             if (bytes == null) {
                 pendingWishlistImportBytes = null
-                _wishlistImport.value = WishlistImportStatus.Failed("Couldn't open workbook.")
+                _wishlistImport.value = WishlistImportStatus.Failed(DOCUMENT_UNAVAILABLE)
                 return@launch
             }
             previewWishlistImportBytes(bytes)
@@ -649,10 +653,10 @@ class SettingsViewModel @Inject constructor(
     fun previewInvestmentImport(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             _investmentImport.value = InvestmentImportStatus.Working
-            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            val bytes = documentIo { resolver.openInputStream(uri)?.use { it.readBytes() } }
             if (bytes == null) {
                 pendingInvestmentImportBytes = null
-                _investmentImport.value = InvestmentImportStatus.Failed("Couldn't open workbook.")
+                _investmentImport.value = InvestmentImportStatus.Failed(DOCUMENT_UNAVAILABLE)
                 return@launch
             }
             previewInvestmentImportBytes(bytes)
@@ -714,12 +718,9 @@ class SettingsViewModel @Inject constructor(
     fun exportCsv(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             _csv.value = CsvStatus.Working
-            val output = resolver.openOutputStream(uri)
-            if (output == null) {
-                _csv.value = CsvStatus.Failed("Couldn't open CSV destination.")
-                return@launch
-            }
-            _csv.value = when (val result = csvExporter.exportAll(output)) {
+            val result = documentIo { resolver.openOutputStream(uri)?.use { csvExporter.exportAll(it) } }
+            _csv.value = when (result) {
+                null -> CsvStatus.Failed(DOCUMENT_UNAVAILABLE)
                 is CsvExportResult.Done -> CsvStatus.Exported(result.exported)
                 is CsvExportResult.Failed -> CsvStatus.Failed(result.reason)
             }
@@ -729,13 +730,12 @@ class SettingsViewModel @Inject constructor(
     fun exportTaxReport(resolver: ContentResolver, uri: Uri, year: Int) {
         viewModelScope.launch {
             _taxExport.value = TaxExportStatus.Working
-            val output = resolver.openOutputStream(uri)
-            if (output == null) {
-                _taxExport.value = TaxExportStatus.Failed("Couldn't open PDF destination.")
-                return@launch
-            }
             val localeTag = appLocale.value.ifBlank { Locale.getDefault().toLanguageTag() }
-            _taxExport.value = when (val result = taxExport.exportAnnual(output, year, localeTag)) {
+            val result = documentIo {
+                resolver.openOutputStream(uri)?.use { taxExport.exportAnnual(it, year, localeTag) }
+            }
+            _taxExport.value = when (result) {
+                null -> TaxExportStatus.Failed(DOCUMENT_UNAVAILABLE)
                 is TaxExportResult.Done -> TaxExportStatus.Exported(
                     year = result.year,
                     transactions = result.transactions,
@@ -747,8 +747,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun maintenanceBusy() = _rescan.value == RescanStatus.Working ||
+        _recover.value == RecoverStatus.Working || backfillProgress.value is BackfillProgress.Running
+
     fun runBackfill() {
-        viewModelScope.launch { backfillTrigger.backfill() }
+        if (maintenanceBusy()) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { backfillTrigger.backfill() }
     }
 
     /**
@@ -758,11 +762,21 @@ class SettingsViewModel @Inject constructor(
      * Confirmed transactions are untouched.
      */
     fun rescanAndClean() {
+        if (maintenanceBusy()) return
+        _rescan.value = RescanStatus.Working
         viewModelScope.launch {
-            _rescan.value = RescanStatus.Working
-            val cleared = transactions.clearPending()
-            backfillTrigger.backfill()
-            _rescan.value = RescanStatus.Done(cleared)
+            var cleared: Int? = null
+            try {
+                cleared = transactions.clearPending()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { backfillTrigger.backfill() }
+                _rescan.value = if (backfillProgress.value is BackfillProgress.Failed) {
+                    RescanStatus.Failed(cleared)
+                } else RescanStatus.Done(cleared)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _rescan.value = RescanStatus.Failed(cleared)
+            }
         }
     }
 
@@ -777,10 +791,16 @@ class SettingsViewModel @Inject constructor(
      * DISMISSED rows back to PENDING so the user can review what was hidden.
      */
     fun recoverDismissed() {
+        if (maintenanceBusy()) return
+        _recover.value = RecoverStatus.Working
         viewModelScope.launch {
-            _recover.value = RecoverStatus.Working
-            val count = transactions.recoverDismissedToPending()
-            _recover.value = RecoverStatus.Done(count)
+            try {
+                _recover.value = RecoverStatus.Done(transactions.recoverDismissedToPending())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _recover.value = RecoverStatus.Failed
+            }
         }
     }
 
@@ -973,3 +993,16 @@ class SettingsViewModel @Inject constructor(
         _supportDiagnostics.value = SupportDiagnosticsStatus.Idle
     }
 }
+internal const val DOCUMENT_UNAVAILABLE = "document_unavailable"
+
+/** A document provider may revoke a grant or disappear while the picker is open. */
+internal suspend fun <T> documentIo(block: suspend () -> T): T? =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }

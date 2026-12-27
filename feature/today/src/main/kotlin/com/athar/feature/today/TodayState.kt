@@ -30,6 +30,7 @@ data class TodayState(
     val goalNudge: TodayGoalNudge?,
     val isLoading: Boolean,
     val declaredPosition: TodayDeclaredPosition? = null,
+    val pulse: CashPulse? = null,
 ) {
     /** Percentage of income that became savings this month, or null if no income yet. */
     val savingsRate: Double? =

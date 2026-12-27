@@ -1,0 +1,12 @@
+<resources>
+    <string name="plan_search_in">Search %1$s</string>
+    <string name="plan_search_empty">No matches</string>
+    <string name="plan_daily">Daily share of remaining limit · %1$s days including today</string>
+    <string name="plan_last_day">Remaining limit for today</string>
+    <string name="plan_prev_category">Previous category</string>
+    <string name="plan_next_category">Next category</string>
+    <string name="plan_goal_targets">My targets</string>
+    <string name="plan_goal_models">Scenarios and saved plans</string>
+    <string name="plan_no_outgoing">No scheduled expenses in this window</string>
+    <string name="plan_section_loading">Loading…</string>
+</resources>

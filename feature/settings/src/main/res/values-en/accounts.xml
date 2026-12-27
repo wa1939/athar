@@ -1,0 +1,28 @@
+<resources>
+    <string name="accounts_active">Active</string>
+    <string name="accounts_cards">Cards</string>
+    <string name="accounts_archived">Archived</string>
+    <string name="accounts_search">Name, currency or last digits</string>
+    <string name="accounts_clear">Clear search</string>
+    <string name="accounts_none">No matching accounts</string>
+    <string name="accounts_no_cards">No active credit cards</string>
+    <string name="accounts_no_archive">No archived accounts</string>
+    <string name="accounts_add_card">+ Add credit card</string>
+    <string name="accounts_net">Net worth · active accounts</string>
+    <string name="accounts_owed">Amount owed</string>
+    <string name="accounts_credit">Credit balance</string>
+    <string name="accounts_paid">No balance due</string>
+    <string name="accounts_card_total">Total owed on active cards</string>
+    <string name="accounts_positive">Positive</string>
+    <string name="accounts_negative">Negative</string>
+    <string name="accounts_currency">Currency</string>
+    <string name="accounts_fixed">Currency cannot be changed on an existing account.</string>
+    <string name="accounts_invalid">Enter an amount like 125.50 without a sign.</string>
+    <string name="accounts_required">Enter an account name.</string>
+    <string name="accounts_more">SMS routing and notes</string>
+    <string name="accounts_delete">Delete %1$s?</string>
+    <string name="accounts_warning">This cannot be undone. Archive the account instead to keep its history.</string>
+    <string name="accounts_card_help">Enter what you owe without a minus sign. Choose credit balance if the bank owes you.</string>
+    <string name="accounts_card_target">Card balance (%1$s)</string>
+    <string name="accounts_card_opening">Opening card balance (%1$s)</string>
+</resources>

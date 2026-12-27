@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_loading">…</string>
+    <string name="widget_loading">أثر…</string>
 
     <string name="widget_monthly_label">أثر · ملخّص الشهر</string>
     <string name="widget_monthly_description">حركات الشهر ومركزك المالي المعلن بتاريخه.</string>
@@ -12,16 +12,22 @@
     <string name="widget_today_label">أثر · اليوم</string>
     <string name="widget_today_description">صافي حركات اليوم المؤكدة ومركزك المعلن بتاريخه.</string>
     <string name="widget_today_title">أثر · اليوم</string>
-    <string name="widget_today_pending_count" formatted="true">%1$d بانتظار التأكيد</string>
+    <string name="widget_today_pending_count" formatted="true">%1$s بانتظار التأكيد</string>
 
     <string name="widget_pending_label">أثر · بانتظار التأكيد</string>
     <string name="widget_pending_description">آخر الحركات المُكتشفة من الرسائل وتنتظر مراجعتك. اضغط لفتح التطبيق.</string>
-    <string name="widget_pending_count" formatted="true">%1$d بانتظار التأكيد</string>
+    <string name="widget_pending_count" formatted="true">%1$s بانتظار التأكيد</string>
     <string name="widget_pending_empty">كل شيء مُراجع - اضغط للفتح</string>
-    <string name="widget_pending_more" formatted="true">+%1$d أخرى</string>
+    <string name="widget_pending_more" formatted="true">+%1$s أخرى</string>
     <string name="widget_pending_confirm">تأكيد</string>
     <string name="widget_pending_dismiss">تجاهل</string>
     <string name="widget_pending_categorize">تصنيف</string>
     <string name="widget_unavailable">تعذّر تحميل البيانات. افتح أثر للمحاولة.</string>
     <string name="widget_declared_position">مركز معلن · %1$s</string>
+    <string name="widget_hide">إخفاء بيانات جميع الأدوات</string>
+    <string name="widget_show">إظهار بيانات جميع الأدوات</string>
+    <string name="widget_hidden">البيانات مخفية</string>
+    <string name="widget_net_today">صافي اليوم</string>
+    <string name="widget_net_month">صافي الشهر</string>
+    <string name="widget_open">فتح أثر</string>
 </resources>

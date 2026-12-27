@@ -38,7 +38,11 @@ internal object SingleDeclinedNotice053 {
         """^\s*السبب\s*[:：][^\r\n]{0,60}(?:عدم\s+كفاية\s+الرصيد|رصيد\s+غير\s+كاف|غير\s+كاف)""",
         RegexOption.MULTILINE,
     )
-    private val declinedHeader = listOf(reasonDeclined, statusDeclined, arabicStatusDeclined, arabicReasonDeclined)
+    private val refusalHeading = Regex(
+        """^\s*(?:(?:declined\s+due\s+to\s+)?insufficient\s+(?:balance|funds?)|(?:ال)?رصيد\s+غير\s+كاف[يٍ]?|(?:ال)?عملية\s+غير\s+(?:ناجحة|مكتملة))\s*[.:!،]?\s*$""",
+        options,
+    )
+    private val declinedHeader = listOf(reasonDeclined, statusDeclined, arabicStatusDeclined, arabicReasonDeclined, refusalHeading)
 
     /** A credit-limit cause alone does not certify a credited movement. */
     private val creditLimit = Regex("""\bcredit\s+limit\b""", RegexOption.IGNORE_CASE)

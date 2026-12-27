@@ -1,0 +1,29 @@
+<resources>
+    <string name="plan_overview_remaining">المتبقي من الحدود</string>
+    <string name="plan_overview_over">فوق الحدود</string>
+    <string name="plan_overview_outside">إنفاق بلا حد</string>
+    <string name="plan_overview_covered">إنفاق الفئات المحددة</string>
+    <string name="plan_overview_start">اختر فئة وحدد مبلغًا شهريًا لمتابعة المتبقي.</string>
+    <string name="plan_overview_set">تحديد حد</string>
+    <string name="plan_overview_categories">الفئات</string>
+    <string name="plan_overview_attention">قرب الحد أو فوقه</string>
+    <string name="plan_overview_active">النشطة</string>
+    <string name="plan_overview_all">الكل</string>
+    <string name="plan_overview_search">بحث في الفئات</string>
+    <string name="plan_overview_nothing">لا توجد فئات مطابقة</string>
+    <string name="plan_overview_clear">مسح البحث</string>
+    <string name="plan_overview_confirm">إزالة الحد الشهري لفئة %1$s؟</string>
+    <string name="plan_overview_cancel">إلغاء</string>
+    <string name="plan_overview_foreign">حد شهري بعملة %1$s</string>
+    <string name="plan_overview_empty">أضف فئة مصروفات من الإعدادات لتحديد حد شهري.</string>
+    <string name="plan_overview_edit">تعديل الهدف</string>
+    <string name="plan_overview_pools">صناديق الاستثمار</string>
+    <string name="plan_overview_portfolios">المحافظ</string>
+    <string name="plan_overview_position">المركز المالي</string>
+    <string name="plan_overview_remaining_short">المتبقي</string>
+    <string name="plan_overview_bill_clear">عرض كل الفواتير</string>
+    <string name="plan_overview_delete_wish">حذف «%1$s» من الرغبات؟</string>
+    <string name="plan_overview_add">تحديد حد شهري</string>
+    <string name="plan_overview_choose">اختر فئة</string>
+    <string name="plan_overview_manage">حدود الفئات</string>
+</resources>

@@ -1,19 +1,5 @@
 package com.athar.feature.plan
 
-import com.athar.core.designsystem.component.image
-import kotlin.math.roundToInt
-import com.athar.core.designsystem.display.AtharNumerals
-import com.athar.core.designsystem.display.currentUiLocale
-import com.athar.core.designsystem.theme.solid
-import com.athar.core.designsystem.theme.container
-import com.athar.core.designsystem.theme.AtharTint
-import com.athar.core.designsystem.component.AtharRingGauge
-import com.athar.core.designsystem.component.AtharIcon
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,36 +10,55 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.athar.core.designsystem.component.AtharSegment
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.athar.core.common.money.Money
-import com.athar.core.designsystem.component.AtharCard
+import com.athar.core.designsystem.component.AtharIcon
 import com.athar.core.designsystem.component.AtharNumber
+import com.athar.core.designsystem.component.AtharRingGauge
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.component.AtharTextField
+import com.athar.core.designsystem.component.image
+import com.athar.core.designsystem.display.AtharNumerals
+import com.athar.core.designsystem.display.currentUiLocale
 import com.athar.core.designsystem.theme.AtharTheme
+import com.athar.core.designsystem.theme.AtharTint
 import com.athar.core.designsystem.theme.MinTouchTarget
+import com.athar.core.designsystem.theme.container
+import com.athar.core.designsystem.theme.solid
 import com.athar.feature.plan.goals.GoalScenarioCard
 import com.athar.feature.plan.goals.SavedGoalCompareCard
 import com.athar.feature.plan.goals.SavedGoalsCard
 import java.math.BigDecimal
 import java.math.RoundingMode
+import kotlin.math.roundToInt
 
 @Composable
 fun GoalsContent(viewModel: GoalsViewModel = hiltViewModel()) {
@@ -61,26 +66,34 @@ fun GoalsContent(viewModel: GoalsViewModel = hiltViewModel()) {
     var editing by remember { mutableStateOf<GoalTarget?>(null) }
     val theme = AtharTheme
 
-    Column(verticalArrangement = Arrangement.spacedBy(theme.spacing.l)) {
-        SavingsRateCard(
-            state = state,
-            onClick = { editing = GoalTarget.SAVINGS_RATE },
-        )
-        EmergencyFundCard(
-            state = state,
-            onClick = { editing = GoalTarget.EMERGENCY_FUND },
-        )
-        // Scope disclosure: the card totals above are literal in the loaded display
-        // currency only; foreign-currency amounts are excluded, never converted.
-        if (!state.isLoading) {
-            CurrencyScopeNote(currency = state.currency, excluded = state.excludedCurrencies)
-        }
-        GoalScenarioCard(state = state, onEvent = viewModel::onEvent)
-        SavedGoalsCard(state = state, onEvent = viewModel::onEvent)
-        // Conditional side-by-side: only while a saved-vs-current comparison snapshot
-        // is open; any edit/reset/load/currency change discards it in the ViewModel.
-        state.savedGoalCompare?.let { compare ->
-            SavedGoalCompareCard(compare = compare, onEvent = viewModel::onEvent)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        var scenarios by rememberSaveable { mutableStateOf(false) }
+        PlanChoices(listOf(
+            AtharSegment(false, stringResource(R.string.plan_goal_targets)),
+            AtharSegment(true, stringResource(R.string.plan_goal_models)),
+        ), scenarios, onSelect = { scenarios = it })
+        if (!scenarios) {
+            SavingsRateCard(
+                state = state,
+                onClick = { editing = GoalTarget.SAVINGS_RATE },
+            )
+            EmergencyFundCard(
+                state = state,
+                onClick = { editing = GoalTarget.EMERGENCY_FUND },
+            )
+            // Scope disclosure: the card totals above are literal in the loaded display
+            // currency only; foreign-currency amounts are excluded, never converted.
+            if (!state.isLoading) {
+                CurrencyScopeNote(currency = state.currency, excluded = state.excludedCurrencies)
+            }
+        } else {
+            GoalScenarioCard(state = state, onEvent = viewModel::onEvent)
+            SavedGoalsCard(state = state, onEvent = viewModel::onEvent)
+            // Conditional side-by-side: only while a saved-vs-current comparison snapshot
+            // is open; any edit/reset/load/currency change discards it in the ViewModel.
+            state.savedGoalCompare?.let { compare ->
+                SavedGoalCompareCard(compare = compare, onEvent = viewModel::onEvent)
+            }
         }
     }
 
@@ -131,7 +144,7 @@ private fun SavingsRateCard(
             MoneyMetricRow(
                 label = stringResource(R.string.plan_goals_monthly_savings),
                 money = state.monthlySavings,
-                color = if (state.monthlySavings.isNegative()) theme.colors.ember else theme.colors.olive,
+                color = if (state.monthlySavings.isNegative()) theme.colors.goldInk else theme.colors.olive,
             )
         }
     }
@@ -235,7 +248,10 @@ private fun GoalCard(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(theme.spacing.xs)) {
                     AtharText(text = title, style = theme.typography.caption, color = theme.colors.muted)
-                    AtharText(text = headline, style = theme.typography.headline, color = theme.colors.ink)
+                    val headlineStyle = if (icon == AtharIcon.Trends && showProgress && headline.any { it.isDigit() }) {
+                        theme.typography.moneyLandmark.copy(fontSize = 42.sp, lineHeight = 50.sp)
+                    } else theme.typography.headline
+                    AtharText(text = headline, style = headlineStyle, color = theme.colors.ink)
                 }
                 // Withheld progress (no certified balance) shows an empty ring, never a full one.
                 AtharRingGauge(progress = if (showProgress) progress else 0f, label = ringLabel, color = progressColor, size = 64.dp, stroke = 7.dp)
@@ -245,7 +261,10 @@ private fun GoalCard(
             modifier = Modifier.padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
         ) {
-            AtharText(text = target, style = theme.typography.caption, color = theme.colors.muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AtharText(target, Modifier.weight(1f), theme.typography.caption, theme.colors.muted)
+                AtharText(stringResource(R.string.plan_overview_edit), style = theme.typography.caption, color = theme.colors.goldInk)
+            }
             if (showProgress) {
                 ProgressRail(progress = progress, color = progressColor)
             }
@@ -281,11 +300,9 @@ private fun MoneyMetricRow(
     color: androidx.compose.ui.graphics.Color = AtharTheme.colors.ink,
 ) {
     val theme = AtharTheme
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
-    ) {
-        AtharText(text = label, style = theme.typography.caption, color = theme.colors.muted)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        AtharText(label, Modifier.weight(1f), theme.typography.caption, theme.colors.muted)
         AtharNumber(money = money, color = color)
     }
 }
@@ -326,13 +343,14 @@ private fun GoalTargetSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = theme.shapes.sheet,
         sheetState = sheetState,
         containerColor = theme.colors.parchment,
         contentColor = theme.colors.ink,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                 .padding(theme.spacing.m),
             verticalArrangement = Arrangement.spacedBy(theme.spacing.m),
         ) {
@@ -350,8 +368,8 @@ private fun GoalTargetSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = MinTouchTarget)
-                    .clip(RoundedCornerShape(theme.spacing.s))
-                    .background(theme.colors.ember)
+                    .clip(theme.shapes.pill)
+                    .background(theme.colors.ink)
                     .clickable {
                         val parsed = value.trim().toIntOrNull()
                         if (parsed == null || parsed !in config.range) {

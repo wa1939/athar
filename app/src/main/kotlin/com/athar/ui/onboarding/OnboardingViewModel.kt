@@ -27,6 +27,8 @@ sealed interface OnboardingImportStatus {
 data class OnboardingState(
     val pageIndex: Int = 0,
     val totalPages: Int = 4,
+    val saving: Boolean = false,
+    val saveFailed: Boolean = false,
     val importStatus: OnboardingImportStatus = OnboardingImportStatus.Idle,
 )
 
@@ -62,12 +64,24 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun finish() {
-        viewModelScope.launch { prefs.setOnboardingComplete(true) }
+        if (state.value.saving || state.value.importStatus is OnboardingImportStatus.Working) return
+        _state.value = state.value.copy(saving = true, saveFailed = false)
+        viewModelScope.launch {
+            try {
+                prefs.setOnboardingComplete(true)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.value = state.value.copy(saving = false, saveFailed = true)
+            }
+        }
     }
 
     fun importCsv(resolver: ContentResolver, uri: Uri) {
+        if (state.value.saving || state.value.importStatus is OnboardingImportStatus.Working ||
+            state.value.importStatus is OnboardingImportStatus.Done) return
+        _state.value = state.value.copy(importStatus = OnboardingImportStatus.Working)
         viewModelScope.launch {
-            _state.value = _state.value.copy(importStatus = OnboardingImportStatus.Working)
             val status = when (val result = runDeferredOnboardingImport(csvImporter) {
                 resolver.openInputStream(uri)
             }) {

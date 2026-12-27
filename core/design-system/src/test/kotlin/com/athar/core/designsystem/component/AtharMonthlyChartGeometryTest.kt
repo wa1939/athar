@@ -12,6 +12,17 @@ import java.util.Locale
  * rounds away observed money precision in labels.
  */
 class AtharMonthlyChartGeometryTest {
+    @Test
+    fun `scrubbing uses physical coordinates and clamps both ends in either direction`() {
+        val chart = AtharMonthlyChartGeometry
+        assertThat(chart.slotAt(-1f, 120, 12, false)).isEqualTo(0)
+        assertThat(chart.slotAt(120f, 120, 12, false)).isEqualTo(11)
+        assertThat(chart.slotAt(15f, 120, 12, true)).isEqualTo(10)
+        assertThat(chart.slotAt(121f, 120, 12, true)).isEqualTo(0)
+        assertThat(chart.slotAt(0f, 0, 12, true)).isNull()
+        assertThat(chart.slotAt(0f, 120, 0, true)).isNull()
+    }
+
 
     private fun bd(value: String) = BigDecimal(value)
 

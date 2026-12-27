@@ -3,6 +3,9 @@ package com.athar.feature.widgets
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.actionStartActivity
 
 /**
  * Returns the ComponentName for the host app's main launch activity. Glance's
@@ -34,3 +37,8 @@ internal fun appLaunchIntent(context: Context): Intent {
     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     return intent
 }
+
+internal fun Context.widgetOpen(destination: String) = actionStartActivity(
+    appLaunchComponent(this),
+    actionParametersOf(ActionParameters.Key<String>("widget_destination") to destination),
+)

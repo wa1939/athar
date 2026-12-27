@@ -214,9 +214,13 @@ class TrendsViewModel @Inject constructor(
             }
             .toImmutableList()
 
+        val pace = spendingPace(aggregates)
         return TrendsState(
             periodKey = q.periodKey,
             period = aggregates.windows.current,
+            pace = pace,
+            profiles = pace?.let { merchantProfiles(aggregates, it) }.orEmpty(),
+            spending = spendingLens(aggregates.currentOperating.expenses, aggregates.reportingCurrency),
             totalExpense = aggregates.totalExpense,
             totalIncome = aggregates.totalIncome,
             previousExpense = aggregates.previousExpense,

@@ -69,16 +69,18 @@ class AddTransactionViewModel @Inject constructor(
         }
         viewModelScope.launch {
             combine(transactions.observeAll(), prefs.displayCurrency()) { all, currency ->
-                ManualEntrySuggestionBuilder.build(all, displayCurrency = currency).toImmutableList()
-            }.collect { suggestions ->
-                _state.update { it.copy(merchantSuggestions = suggestions) }
+                currency to ManualEntrySuggestionBuilder.build(all, displayCurrency = currency).toImmutableList()
+            }.collect { (currency, suggestions) ->
+                _state.update { it.copy(merchantSuggestions = suggestions, currency = currency) }
             }
         }
     }
 
     fun onEvent(event: AddTransactionEvent) {
         when (event) {
-            is AddTransactionEvent.SetAmount -> _state.update { it.copy(amount = event.value, validationError = null) }
+            is AddTransactionEvent.SetAmount -> _state.update {
+                it.copy(amount = normalizeAmount(event.value), suggestedAmount = null, validationError = null)
+            }
             is AddTransactionEvent.SetMerchant -> _state.update { it.copy(merchant = event.value, validationError = null) }
             is AddTransactionEvent.SetNotes -> _state.update { it.copy(notes = event.value) }
             is AddTransactionEvent.SetQuickEntry -> _state.update {
@@ -109,18 +111,24 @@ class AddTransactionViewModel @Inject constructor(
                 }
             }
             is AddTransactionEvent.SetType -> _state.update {
-                it.copy(type = event.type, selectedCategoryId = null, validationError = null)
+                if (event.type == it.type) it else it.copy(
+                    type = event.type, selectedCategoryId = null, suggestedCategoryId = null, validationError = null,
+                )
             }
             is AddTransactionEvent.SetDate -> _state.update { it.copy(date = event.date) }
             is AddTransactionEvent.SelectCategory -> _state.update {
-                it.copy(selectedCategoryId = event.categoryId, validationError = null)
+                it.copy(selectedCategoryId = event.categoryId, suggestedCategoryId = null, validationError = null)
             }
             is AddTransactionEvent.ApplySuggestion -> _state.update {
+                val replaceAmount = it.amount.isBlank() || it.amount == it.suggestedAmount
+                val replaceCategory = it.selectedCategoryId == null || it.selectedCategoryId == it.suggestedCategoryId
                 it.copy(
-                    amount = event.suggestion.amountInput ?: it.amount,
+                    amount = if (replaceAmount) event.suggestion.amountInput.orEmpty() else it.amount,
+                    suggestedAmount = if (replaceAmount) event.suggestion.amountInput else null,
                     merchant = event.suggestion.merchant,
                     type = event.suggestion.type,
-                    selectedCategoryId = event.suggestion.categoryId,
+                    selectedCategoryId = if (replaceCategory) event.suggestion.categoryId else it.selectedCategoryId,
+                    suggestedCategoryId = if (replaceCategory) event.suggestion.categoryId else null,
                     validationError = null,
                 )
             }
@@ -199,13 +207,14 @@ class AddTransactionViewModel @Inject constructor(
 
     private fun save() {
         val s = _state.value
+        if (s.isSaving) return
         val validation = validate(s)
         if (validation != null) {
             _state.update { it.copy(validationError = validation) }
             return
         }
+        _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true) }
             val now = clock.now()
             val currency = prefs.displayCurrency().first()
             val txId = UUID.randomUUID().toString()
@@ -255,7 +264,8 @@ class AddTransactionViewModel @Inject constructor(
                     AddTransactionState.initial(today()).copy(
                         expenseCategories = s.expenseCategories,
                         incomeCategories = s.incomeCategories,
-                        merchantSuggestions = s.merchantSuggestions,
+                        merchantSuggestions = it.merchantSuggestions,
+                        currency = it.currency,
                     )
                 }
             }.onFailure {

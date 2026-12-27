@@ -62,6 +62,7 @@ object BuiltInSmsTemplateRegistry {
         GlobalBankIgnoreTemplate(),
         // Store-safe flavor: bank-app push notifications use Android package names as senders.
         GenericBankNotificationTemplate(),
+        ArabicInstalmentTemplate(),
 
         // Al Rajhi - declined first (returns Ignored, not a failed parse).
         AlRajhiDeclinedTemplate(),

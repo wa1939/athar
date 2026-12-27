@@ -11,6 +11,7 @@ import com.athar.core.domain.model.TxStatus
 import com.athar.core.domain.repo.ActivityAction
 import com.athar.core.domain.repo.ActivityLogEntry
 import com.athar.core.domain.repo.ActivityLogRepository
+import com.athar.core.domain.repo.PendingTransactionResolver
 import com.athar.core.domain.repo.TransactionRepository
 import com.athar.core.domain.repo.WidgetRefresher
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,7 @@ internal class TransactionRepositoryImpl @Inject constructor(
     private val localCategoryRuleLearner: LocalCategoryRuleLearner,
     private val clock: Clock,
     private val widgetRefresher: WidgetRefresher,
-) : TransactionRepository {
+) : TransactionRepository, PendingTransactionResolver {
 
     override fun observeByPeriod(period: Period, status: TxStatus?): Flow<List<Transaction>> =
         dao.observeByPeriod(period.start, period.endExclusive, status?.name)
@@ -99,6 +100,17 @@ internal class TransactionRepositoryImpl @Inject constructor(
 
     override suspend fun setStatus(id: String, status: TxStatus) {
         dao.setStatus(id, status.name, clock.now())
+        onStatusChanged(id, status)
+    }
+
+    override suspend fun resolvePending(id: String, status: TxStatus): Boolean {
+        require(status == TxStatus.CONFIRMED || status == TxStatus.DISMISSED)
+        if (dao.resolvePending(id, status.name, clock.now()) == 0) return false
+        onStatusChanged(id, status)
+        return true
+    }
+
+    private suspend fun onStatusChanged(id: String, status: TxStatus) {
         val action = when (status) {
             TxStatus.CONFIRMED -> ActivityAction.CONFIRM
             TxStatus.DISMISSED -> ActivityAction.DISMISS

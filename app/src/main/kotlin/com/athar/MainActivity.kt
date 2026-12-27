@@ -29,12 +29,27 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
     }
 
+    private val widgetTarget = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun acceptWidget(intent: android.content.Intent) {
+        widgetTarget.value = intent.getStringExtra("widget_destination")
+            ?.takeIf { it in setOf("today", "trends", "pending") ||
+                (it.startsWith("pending:") && it.length in 9..256) }
+        intent.removeExtra("widget_destination")
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        acceptWidget(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) acceptWidget(intent)
         setContent {
             AtharTheme {
-                AtharApp()
+                AtharApp(widgetTarget.value) { widgetTarget.value = null }
             }
         }
     }

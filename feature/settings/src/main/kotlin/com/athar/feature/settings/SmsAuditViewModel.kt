@@ -12,7 +12,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -28,6 +31,7 @@ data class SmsAuditState(
     val parseRatePercent: Int,
     val senderHealth: ImmutableList<SmsSenderHealth>,
     val isLoading: Boolean,
+    val sender: String? = null,
 ) {
     companion object {
         fun initial(): SmsAuditState = SmsAuditState(
@@ -66,12 +70,17 @@ class SmsAuditViewModel @Inject constructor(
     repo: SmsAuditRepository,
 ) : ViewModel() {
 
+    private val sender = MutableStateFlow<String?>(null)
+    fun selectSender(value: String?) { sender.value = value }
+
     val state: StateFlow<SmsAuditState> = repo.observeAll()
-        .map(::buildSmsAuditState)
+        .combine(sender, ::buildSmsAuditState)
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SmsAuditState.initial())
 }
 
-internal fun buildSmsAuditState(all: List<SmsAuditEntry>): SmsAuditState {
+internal fun buildSmsAuditState(rows: List<SmsAuditEntry>, sender: String? = null): SmsAuditState {
+    val all = if (sender == null) rows else rows.filter { it.sender.ifBlank { "—" } == sender }
     val parsed = all.count { it.status == SmsParseStatus.PARSED }
     val failed = all.count { it.status == SmsParseStatus.FAILED }
     val ignored = all.count { it.status == SmsParseStatus.IGNORED }
@@ -105,6 +114,7 @@ internal fun buildSmsAuditState(all: List<SmsAuditEntry>): SmsAuditState {
         parseRatePercent = if (all.isEmpty()) 0 else ((parsed * 100) / all.size),
         senderHealth = senderHealth,
         isLoading = false,
+        sender = sender,
     )
 }
 

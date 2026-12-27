@@ -31,7 +31,9 @@ import com.athar.core.designsystem.component.AtharSegment
 import com.athar.core.designsystem.component.AtharSegmentedControl
 import com.athar.core.designsystem.component.AtharText
 import com.athar.core.designsystem.theme.AtharTheme
-import com.athar.core.designsystem.theme.MinTouchTarget
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import com.athar.core.designsystem.component.AtharPageHeader
 import com.athar.core.domain.model.SmsParseStatus
 import com.athar.core.domain.repo.SmsAuditEntry
 
@@ -43,36 +45,44 @@ fun SmsAuditScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val theme = AtharTheme
-    var filter by remember { mutableStateOf<SmsParseStatus?>(null) }
-
+    var filter by rememberSaveable { mutableStateOf<SmsParseStatus?>(null) }
+    var senders by rememberSaveable { mutableStateOf(false) }
     val filtered = state.entriesFor(filter)
-
-    Box(modifier = modifier
-        .fillMaxSize()
-        .background(theme.colors.parchment)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = theme.spacing.m, vertical = theme.spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                BackButton(onClick = onBack)
-                AtharText(text = stringResource(R.string.settings_sms_audit_title), style = theme.typography.headline)
-                Box(modifier = Modifier.size(MinTouchTarget))
+    val total = when (filter) {
+        SmsParseStatus.PARSED -> state.totalParsed
+        SmsParseStatus.FAILED -> state.totalFailed
+        SmsParseStatus.IGNORED -> state.totalIgnored
+        null -> state.totalParsed + state.totalFailed + state.totalIgnored
+    }
+    val reset: () -> Unit = { viewModel.selectSender(null); filter = null; senders = false }
+    val narrowed = state.sender != null || filter != null
+    val back: () -> Unit = {
+        when {
+            senders -> senders = false
+            state.sender != null -> viewModel.selectSender(null)
+            filter != null -> filter = null
+            else -> onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(narrowed || senders, onBack = back)
+    Column(modifier.fillMaxSize().background(theme.colors.parchment)) {
+        AtharPageHeader(title = state.sender ?: stringResource(R.string.settings_sms_audit_title), onBack = back)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = theme.spacing.m),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
+        ) {
+            if (state.isLoading) {
+                item { AtharText(stringResource(R.string.settings_status_working)) }
+                return@LazyColumn
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = theme.spacing.m),
-                verticalArrangement = Arrangement.spacedBy(theme.spacing.s),
-            ) {
-                StatsCard(state = state)
-                SenderHealthCard(state = state)
-
+            if (state.entries.isEmpty() && !narrowed) {
+                item { AtharEmptyState(stringResource(R.string.settings_sms_audit_empty),
+                    subtle = stringResource(R.string.settings_sms_audit_empty_subtle)) }
+                return@LazyColumn
+            }
+            item { StatsCard(state) }
+            item {
                 AtharSegmentedControl(
                     segments = listOf(
                         AtharSegment<SmsParseStatus?>(null, stringResource(R.string.settings_sms_audit_filter_all)),
@@ -81,24 +91,27 @@ fun SmsAuditScreen(
                         AtharSegment<SmsParseStatus?>(SmsParseStatus.IGNORED, stringResource(R.string.settings_sms_audit_filter_ignored)),
                     ),
                     selected = filter,
-                    onSelect = { filter = it },
+                    onSelect = { senders = false; filter = it },
                 )
-
-                if (filtered.isEmpty()) {
-                    AtharEmptyState(
-                        text = stringResource(R.string.settings_sms_audit_empty),
-                        subtle = stringResource(R.string.settings_sms_audit_empty_subtle),
-                    )
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
-                    ) {
-                        items(filtered, key = { it.id }) { entry ->
-                            EntryCard(entry = entry)
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    AtharText(stringResource(R.string.settings_audit_count, filtered.size, total),
+                        style = theme.typography.caption, modifier = Modifier.weight(1f))
+                    if (narrowed) {
+                        TextButton(onClick = reset) { AtharText(stringResource(R.string.settings_audit_reset)) }
+                    } else {
+                        TextButton(onClick = { senders = !senders }) {
+                            AtharText(stringResource(R.string.settings_audit_senders))
                         }
                     }
                 }
             }
+            if (senders && !narrowed) {
+                item { SenderHealthCard(state) { senders = false; viewModel.selectSender(it) } }
+            }
+            if (filtered.isEmpty()) item { AtharText(stringResource(R.string.settings_audit_none)) }
+            items(filtered, key = { it.id }) { entry -> EntryCard(entry) }
         }
     }
 }
@@ -126,7 +139,7 @@ private fun StatsCard(state: SmsAuditState) {
 }
 
 @Composable
-private fun SenderHealthCard(state: SmsAuditState) {
+private fun SenderHealthCard(state: SmsAuditState, select: (String) -> Unit) {
     if (state.senderHealth.isEmpty()) return
 
     val theme = AtharTheme
@@ -142,14 +155,14 @@ private fun SenderHealthCard(state: SmsAuditState) {
                 color = theme.colors.muted,
             )
             state.senderHealth.forEach { sender ->
-                SenderHealthRow(sender = sender)
+                SenderHealthRow(sender) { select(sender.sender) }
             }
         }
     }
 }
 
 @Composable
-private fun SenderHealthRow(sender: SmsSenderHealth) {
+private fun SenderHealthRow(sender: SmsSenderHealth, select: () -> Unit) {
     val theme = AtharTheme
     val accent = when {
         sender.failed > 0 -> theme.colors.ember
@@ -157,7 +170,7 @@ private fun SenderHealthRow(sender: SmsSenderHealth) {
         else -> theme.colors.olive
     }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = select).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(theme.spacing.s),
     ) {
@@ -216,30 +229,23 @@ private fun EntryCard(entry: SmsAuditEntry) {
                 )
                 AtharText(text = entry.sender, style = theme.typography.headline)
             }
-            AtharText(
-                text = entry.body.take(160),
-                style = theme.typography.caption,
-                color = theme.colors.muted,
-                maxLines = 4,
-            )
-            val errorText = entry.error
-            if (errorText != null) {
-                AtharText(text = errorText, style = theme.typography.caption, color = theme.colors.crimson)
+            val label = when (entry.status) {
+                SmsParseStatus.PARSED -> R.string.settings_sms_audit_filter_parsed
+                SmsParseStatus.FAILED -> R.string.settings_sms_audit_filter_failed
+                SmsParseStatus.IGNORED -> R.string.settings_sms_audit_filter_ignored
+            }
+            val date = java.time.Instant.ofEpochMilli(entry.receivedAt.toEpochMilliseconds())
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().withNano(0)
+            AtharText("${stringResource(label)} · ${date.toLocalDate()} ${date.toLocalTime()}",
+                style = theme.typography.caption, color = accent)
+            var reveal by remember(entry.id) { mutableStateOf(false) }
+            TextButton(onClick = { reveal = !reveal }) {
+                AtharText(stringResource(if (reveal) R.string.settings_audit_hide else R.string.settings_audit_reveal))
+            }
+            if (reveal) {
+                AtharText(entry.body, style = theme.typography.body)
+                entry.error?.let { AtharText(it, style = theme.typography.caption, color = theme.colors.crimson) }
             }
         }
-    }
-}
-
-@Composable
-private fun BackButton(onClick: () -> Unit) {
-    val theme = AtharTheme
-    Box(
-        modifier = Modifier
-            .size(MinTouchTarget)
-            .clip(RoundedCornerShape(theme.spacing.s))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        AtharText(text = "‹", style = theme.typography.title, color = theme.colors.ink)
     }
 }
