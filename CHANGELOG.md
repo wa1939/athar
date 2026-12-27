@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.31] — 2026-12-27
+
 ### Aurum insights · WM087
 
 - Home now opens History instead of duplicating the dock Add button. Review opens the full queue. Pending edits preserve status.
@@ -25,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **بطاقات الأهداف الملوّنة:** ترويسة بصبغة وأيقونة مائية وحلقة نسبة، ثم سطر الهدف والشريط والمقاييس المالية كما هي. عند حجب التغطية تُرسم الحلقة فارغة لا ممتلئة.
 - **رمز العملة قبل الرقم في كل مكان:** المبالغ تُعرض الآن `ر.س 4,280` بدل `4,280 ر.س` (المعتمد في تصميم «ذهب») عبر مُنسّق واحد؛ نص ودجة الشاشة الرئيسية صُحّح ليبني `رمز ISO + الرقم` مباشرة بدل قصّ الرمز — كان القصّ القديم يُسقط الرقم كاملًا بعد التبديل.
 - **أرقام لاتينية دائمًا (0-9) بكل اللغات:** إلغاء الأرقام المشرقية (٠-٩) في العربية نهائيًا — التواريخ والنسب والمبالغ والعدّادات كلها لاتينية، مع الإبقاء على الرموز العملية؛ علامة النسبة تُختار حسب اللغة لا حسب وسم اللغة: ٪ في العربية و% في غيرها. مُثبّت على مستوى المُنسّقات حتى يتطابق جهاز Android مع اختبارات JVM.
+
+
+### Fixes
+
+- **SMS parser:** sentence punctuation right after a complete amount (`Purchase 100.00 SAR.` · `Amount:USD5.25.` · `ر.س.`) no longer fails the parse as a malformed number; such messages reach history instead of being dropped. Digits after punctuation (`SAR.50`) and bare-number continuations (`100.00.5`) stay rejected (#194 review).
+
+VersionCode 15 → 16.
 
 
 ## [0.1.0-beta.30] — 2026-10-29
@@ -491,7 +500,14 @@ See [ADR-004](docs/adr/ADR-004-mvp-status.md). Notably:
 - Paparazzi snapshot baselines need a first record run.
 - Macrobenchmarks need a real device.
 
-[Unreleased]: https://github.com/wa1939/athar/compare/v0.1.0-beta.24...HEAD
+[Unreleased]: https://github.com/wa1939/athar/compare/v0.1.0-beta.31...HEAD
+[0.1.0-beta.31]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.31
+[0.1.0-beta.30]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.30
+[0.1.0-beta.29]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.29
+[0.1.0-beta.28]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.28
+[0.1.0-beta.27]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.27
+[0.1.0-beta.26]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.26
+[0.1.0-beta.25]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.25
 [0.1.0-beta.24]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.24
 [0.1.0-beta.23]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.23
 [0.1.0-beta.22]: https://github.com/wa1939/athar/releases/tag/v0.1.0-beta.22

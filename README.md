@@ -50,14 +50,15 @@ Other tools force a trade-off:
 
 ## Features
 
-### Unreleased · Aurum insights
+### beta.31 update — Aurum insights
 
 - **Today:** tap any of the last seven days to inspect spending and edit a record. History and pending review have separate shortcuts; editing does not confirm a pending transaction.
 - **Trends:** compare spending curves at the same point in two periods, explore merchant profiles and drill into daily, monthly and category totals.
 - **Plan:** inspect category limits through an interactive ring. Daily estimates apply to current monthly limits, not your whole balance.
 - **Privacy and setup:** start manually, review ambiguous imports, hide widget values and choose compact or detailed widgets. [Behavior and acceptance criteria](docs/specs/WM087-aurum-insights.md).
+- **SMS parser fix:** sentence punctuation after a complete amount (`Purchase 100.00 SAR.` · `ر.س.`) no longer drops the message.
 
-### Unreleased · Aurum redesign (ذهب)
+### beta.31 update — Aurum redesign (ذهب)
 
 - **Settings as grouped lists, not a card wall:** six groups of 60 dp rows — coloured icon tile · title · one-line value · ⓘ · switch or chevron — with search at the top, long explanations behind ⓘ, pickers in bottom sheets, and Messages / Import & export / Categorization as pushed pages. Spec: [`docs/specs/WM086-aurum-redesign.md`](docs/specs/WM086-aurum-redesign.md) · design: [`docs/design/aurum/DESIGN.md`](docs/design/aurum/DESIGN.md).
 - **Floating dock:** اليوم · النمط · **+** · الخطة | ⚙ — icons, a gold **+** that opens the add sheet from any tab, Settings on the gear. The top-right ⋯ pill and the footer FAB are gone.
